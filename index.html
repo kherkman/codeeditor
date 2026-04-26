@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Koodi Katselija & Muokkain - Muokattava, vieritys toimii</title>
+    <!-- Highlight.js CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/vs2015.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/typescript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/json.min.js"></script>
+    <!-- CodeMirror editor -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #101214 0%, #1a1d23 100%);
+            font-family: 'Segoe UI', 'Fira Code', monospace;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1.5rem;
+        }
+
+        .app-container {
+            max-width: 1500px;
+            width: 100%;
+            background: rgba(30, 34, 42, 0.75);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .upload-area {
+            background: #0f1117;
+            padding: 1.3rem 2rem;
+            border-bottom: 1px solid #2c313c;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-shrink: 0;
+        }
+
+        .title-section h1 {
+            font-size: 1.65rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #e2e8f0, #a5b4fc);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .title-section p {
+            font-size: 0.8rem;
+            color: #8e9aaf;
+            margin-top: 0.25rem;
+        }
+
+        .load-controls {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .file-label, .save-btn, .mode-toggle-btn {
+            background: #1e2432;
+            border-radius: 60px;
+            padding: 0.55rem 1.3rem;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #cbd5e6;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid #334155;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+        .file-label:hover, .save-btn:hover, .mode-toggle-btn:hover {
+            background: #2d3748;
+            border-color: #5b6e8c;
+            color: white;
+        }
+
+        .save-btn {
+            background: #1f3a3f;
+            border-color: #2c6e6e;
+            color: #bbf0f0;
+        }
+
+        .save-btn:hover {
+            background: #2a6b6b;
+            border-color: #5fc3c3;
+            color: white;
+        }
+
+        .mode-toggle-btn {
+            background: #2a2438;
+            border-color: #5f4b8b;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .info-badge {
+            background: #1e2a3a;
+            border-radius: 32px;
+            padding: 0.45rem 1.2rem;
+            font-size: 0.75rem;
+            color: #9ab3d5;
+            font-family: monospace;
+        }
+
+        .clear-btn {
+            background: rgba(100, 116, 139, 0.25);
+            border: 1px solid #475569;
+            color: #e2e8f0;
+            padding: 0.55rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .clear-btn:hover {
+            background: #334155;
+        }
+
+        .file-meta {
+            background: #080b10;
+            padding: 0.7rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 0.7rem;
+            font-size: 0.8rem;
+            border-bottom: 1px solid #232832;
+            color: #b9c7db;
+            flex-shrink: 0;
+        }
+
+        .filename {
+            font-weight: 600;
+            color: #facc15;
+            background: #1e1f2c;
+            padding: 0.2rem 0.8rem;
+            border-radius: 20px;
+            font-family: monospace;
+        }
+
+        /* Koodialueen kontainer - skrollaus tänne */
+        .code-scroll-container {
+            background: #0a0c10;
+            overflow: auto !important;
+            max-height: 58vh;
+            min-height: 420px;
+            width: 100%;
+            position: relative;
+        }
+
+        /* Poistetaan ylimääräinen padding/margin ja varmistetaan skrollaus */
+        .viewer-panel, .editor-panel {
+            width: 100%;
+            height: 100%;
+        }
+
+        .code-viewer {
+            background: #0a0c10;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Highlight.js pre -tyyli */
+        .code-viewer pre {
+            margin: 0 !important;
+            padding: 1.2rem !important;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace !important;
+            font-size: 0.85rem !important;
+            line-height: 1.4 !important;
+            background: transparent !important;
+            white-space: pre !important;
+            overflow: visible !important;
+        }
+
+        code.hljs {
+            background: transparent !important;
+            padding: 0 !important;
+            line-height: inherit !important;
+        }
+
+        /* CodeMirror editor - skrollaus toimii */
+        .CodeMirror {
+            height: 100% !important;
+            min-height: 420px;
+            max-height: 58vh;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.4 !important;
+            background: #0a0c10;
+            border: none;
+        }
+
+        .CodeMirror-scroll {
+            overflow: auto !important;
+            min-height: 420px;
+            max-height: 58vh;
+        }
+
+        .CodeMirror pre.CodeMirror-line, 
+        .CodeMirror pre.CodeMirror-line-like {
+            line-height: 1.4 !important;
+        }
+
+        .cm-s-material-darker .CodeMirror-gutters {
+            background: #0a0c10;
+        }
+
+        /* Editor-paneeli piilota/ näytä */
+        .editor-panel {
+            display: none;
+        }
+
+        .viewer-panel {
+            display: block;
+        }
+
+        .active-editor .editor-panel {
+            display: block;
+            height: 100%;
+        }
+
+        .active-editor .viewer-panel {
+            display: none;
+        }
+
+        /* Placeholder ja virheviestit */
+        .placeholder-message {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem 2rem;
+            text-align: center;
+            color: #94a3b8;
+            background: #0a0c10;
+            font-family: monospace;
+            height: 100%;
+            min-height: 400px;
+        }
+
+        .error-message {
+            background: #2d1a1f;
+            border-left: 4px solid #f97316;
+            color: #fecaca;
+            padding: 1rem 2rem;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        footer {
+            padding: 0.7rem 2rem;
+            font-size: 0.7rem;
+            text-align: center;
+            color: #5f6c84;
+            border-top: 1px solid #20232a;
+            background: #0b0e14;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 700px) {
+            .upload-area {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .load-controls {
+                justify-content: center;
+            }
+            .code-viewer pre, .CodeMirror {
+                font-size: 0.75rem !important;
+            }
+            .code-scroll-container {
+                max-height: 55vh;
+            }
+        }
+
+        /* Skrollauspalkki tyylikäs */
+        .code-scroll-container::-webkit-scrollbar,
+        .CodeMirror-scroll::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        .code-scroll-container::-webkit-scrollbar-track,
+        .CodeMirror-scroll::-webkit-scrollbar-track {
+            background: #1a1e26;
+            border-radius: 4px;
+        }
+        .code-scroll-container::-webkit-scrollbar-thumb,
+        .CodeMirror-scroll::-webkit-scrollbar-thumb {
+            background: #4b5568;
+            border-radius: 8px;
+        }
+        .code-scroll-container::-webkit-scrollbar-thumb:hover,
+        .CodeMirror-scroll::-webkit-scrollbar-thumb:hover {
+            background: #6b7c9e;
+        }
+
+        .status-msg {
+            margin-left: 0.5rem;
+            font-size: 0.7rem;
+            color: #5f9ea0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="appContainer">
+    <div class="upload-area">
+        <div class="title-section">
+            <h1>✏️ Koodi Katselija + Muokkain</h1>
+            <p>Lataa <strong>.html / .js / .ts</strong> → muokkaa → tallenna uutena tiedostona</p>
+        </div>
+        <div class="load-controls">
+            <label class="file-label">
+                📂 Lataa tiedosto
+                <input type="file" id="fileInput" accept=".html,.htm,.js,.ts,.jsx,.json,.css,.txt,text/html,application/javascript">
+            </label>
+            <button class="mode-toggle-btn" id="toggleModeBtn">✏️ Muokkaustila</button>
+            <button class="save-btn" id="saveBtn">💾 Tallenna muokkaukset uutena</button>
+            <button class="clear-btn" id="clearBtn">🗑 Tyhjennä</button>
+            <div class="info-badge">
+                ⚡ Muokattava editori
+            </div>
+        </div>
+    </div>
+
+    <div id="metaPanel" class="file-meta" style="display: none;">
+        <span>📁 <span id="metaFileName">-</span></span>
+        <span>📏 Koko: <span id="metaFileSize">-</span> tavua</span>
+        <span>🏷 Tyyppi: <span id="metaFileType">-</span></span>
+        <span id="editStatus" style="color:#90e0a0;">👁️ katselutila</span>
+    </div>
+
+    <!-- Skrollattava kontaineri -->
+    <div id="codeScrollContainer" class="code-scroll-container">
+        <div id="codeContainer" style="height: 100%; width: 100%;">
+            <!-- Katselutila (highlight.js) -->
+            <div class="viewer-panel code-viewer" id="codeViewer">
+                <div class="placeholder-message">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none">
+                        <path d="M7 16L12 21L17 16M7 8L12 3L17 8" stroke="#5f6c84" stroke-width="1.5"/>
+                        <path d="M12 21V12M5 4L19 4" stroke="#5f6c84" stroke-width="1.5"/>
+                        <circle cx="12" cy="12" r="9" stroke="#5f6c84" stroke-width="1.5"/>
+                    </svg>
+                    <p style="margin-top: 1rem;">✨ Odottaa tiedostoa<br>Valitse .html/.js tiedosto tai raahaa se tähän</p>
+                    <p style="font-size:0.75rem;">Muokkaustilassa voit muokata koodia ja tallentaa uuden version</p>
+                </div>
+            </div>
+            <!-- Muokkaustila (CodeMirror) -->
+            <div class="editor-panel" id="editorPanel">
+                <textarea id="codeEditorTextarea" placeholder="Koodia muokattavana..."></textarea>
+            </div>
+        </div>
+    </div>
+    <footer>
+        📝 Muokkaustila: suora muokkaus syntaksikorostuksella | Tallenna uutena tiedostona | Tyhjennä nollaa tilan | Riviväli optimoitu, vieritys käytössä
+    </footer>
+</div>
+
+<script>
+    (function() {
+        // DOM-elementit
+        const fileInput = document.getElementById('fileInput');
+        const clearBtn = document.getElementById('clearBtn');
+        const toggleModeBtn = document.getElementById('toggleModeBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const codeViewerDiv = document.getElementById('codeViewer');
+        const editorPanelDiv = document.getElementById('editorPanel');
+        const codeContainer = document.getElementById('codeContainer');
+        const metaPanel = document.getElementById('metaPanel');
+        const metaFileNameSpan = document.getElementById('metaFileName');
+        const metaFileSizeSpan = document.getElementById('metaFileSize');
+        const metaFileTypeSpan = document.getElementById('metaFileType');
+        const editStatusSpan = document.getElementById('editStatus');
+        const scrollContainer = document.getElementById('codeScrollContainer');
+        
+        // Tilamuuttujat
+        let currentMode = 'view';
+        let currentFileContent = '';
+        let currentFileName = '';
+        let currentFileSize = 0;
+        let currentMimeType = '';
+        let codeMirrorEditor = null;
+        let currentLanguageMode = 'htmlmixed';
+        let isEditorInitialized = false;
+        
+        // Apufunktio kielen tunnistukseen
+        function detectLanguageFromFileName(fileName) {
+            if (!fileName) return 'htmlmixed';
+            const ext = fileName.split('.').pop().toLowerCase();
+            if (ext === 'html' || ext === 'htm') return 'htmlmixed';
+            if (ext === 'js') return 'javascript';
+            if (ext === 'ts') return 'javascript';
+            if (ext === 'jsx') return 'jsx';
+            if (ext === 'json') return 'application/json';
+            if (ext === 'css') return 'css';
+            if (ext === 'xml') return 'xml';
+            return 'htmlmixed';
+        }
+        
+        // Alusta CodeMirror
+        function initCodeMirror() {
+            if (!isEditorInitialized) {
+                const textarea = document.getElementById('codeEditorTextarea');
+                codeMirrorEditor = CodeMirror.fromTextArea(textarea, {
+                    lineNumbers: true,
+                    theme: 'material-darker',
+                    mode: currentLanguageMode,
+                    indentUnit: 2,
+                    lineWrapping: false,  // FALSE mahdollistaa vaakaskrollauksen
+                    autoCloseTags: true,
+                    matchBrackets: true,
+                    scrollbarStyle: 'native'
+                });
+                
+                // Aseta korkeus
+                codeMirrorEditor.setSize(null, '100%');
+                
+                // Pakota skrollaus
+                const cmScroller = codeMirrorEditor.getScrollerElement();
+                if (cmScroller) {
+                    cmScroller.style.lineHeight = '1.4';
+                    cmScroller.style.overflow = 'auto';
+                }
+                
+                isEditorInitialized = true;
+            }
+            
+            if (currentFileContent && codeMirrorEditor) {
+                codeMirrorEditor.setValue(currentFileContent);
+                const newMode = detectLanguageFromFileName(currentFileName);
+                currentLanguageMode = newMode;
+                codeMirrorEditor.setOption('mode', newMode);
+            }
+        }
+        
+        // Päivitä editorin kieli
+        function updateEditorLanguage() {
+            if (codeMirrorEditor) {
+                const newMode = detectLanguageFromFileName(currentFileName);
+                if (newMode !== currentLanguageMode) {
+                    currentLanguageMode = newMode;
+                    codeMirrorEditor.setOption('mode', newMode);
+                }
+            }
+        }
+        
+        // Näytä koodi katselutilassa
+        function renderToViewer(content, fileName) {
+            while (codeViewerDiv.firstChild) {
+                codeViewerDiv.removeChild(codeViewerDiv.firstChild);
+            }
+            
+            let detectedLang = 'auto';
+            if (fileName) {
+                const ext = fileName.split('.').pop().toLowerCase();
+                if (ext === 'html' || ext === 'htm') detectedLang = 'xml';
+                else if (ext === 'js') detectedLang = 'javascript';
+                else if (ext === 'ts') detectedLang = 'typescript';
+                else if (ext === 'jsx') detectedLang = 'jsx';
+                else if (ext === 'json') detectedLang = 'json';
+                else if (ext === 'css') detectedLang = 'css';
+            }
+            
+            const preElement = document.createElement('pre');
+            preElement.style.margin = '0';
+            preElement.style.padding = '1.2rem';
+            preElement.style.fontFamily = "'JetBrains Mono', 'Fira Code', monospace";
+            preElement.style.fontSize = '0.85rem';
+            preElement.style.lineHeight = '1.4';
+            preElement.style.whiteSpace = 'pre';
+            preElement.style.overflow = 'visible';
+            
+            const codeElement = document.createElement('code');
+            codeElement.textContent = content;
+            if (detectedLang !== 'auto') {
+                codeElement.className = `language-${detectedLang}`;
+            } else {
+                codeElement.className = 'language-plaintext';
+            }
+            preElement.appendChild(codeElement);
+            codeViewerDiv.appendChild(preElement);
+            
+            try {
+                if (typeof hljs !== 'undefined') {
+                    hljs.highlightElement(codeElement);
+                }
+            } catch(e) { console.warn(e); }
+        }
+        
+        // Päivitä metadata
+        function updateMeta(fileName, fileSize, mimeType, isEditMode = false) {
+            metaPanel.style.display = 'flex';
+            metaFileNameSpan.textContent = fileName || 'tiedosto';
+            metaFileSizeSpan.textContent = fileSize !== undefined ? fileSize : '-';
+            let typeLabel = mimeType || (fileName ? fileName.split('.').pop().toUpperCase() : 'UNKNOWN');
+            if (typeLabel.includes('javascript')) typeLabel = 'JS';
+            else if (typeLabel.includes('html')) typeLabel = 'HTML';
+            metaFileTypeSpan.textContent = typeLabel;
+            editStatusSpan.innerHTML = isEditMode ? '✏️ muokkaustila aktiivinen' : '👁️ katselutila';
+        }
+        
+        // Lataa ja näytä tiedosto
+        function loadAndDisplayFile(file) {
+            if (!file) {
+                showPlaceholder();
+                return;
+            }
+            
+            const fileName = file.name;
+            const ext = fileName.split('.').pop().toLowerCase();
+            const allowed = ['html', 'htm', 'js', 'ts', 'jsx', 'json', 'css', 'txt', 'xml'];
+            if (!allowed.includes(ext) && !file.type.includes('text') && !file.type.includes('html') && !file.type.includes('javascript')) {
+                showError("Tiedostotyyppi ei ole tuettu tekstimuoto", `Pääte .${ext} ei kuulu tuettuihin (.html/.js/.ts/.json jne.)`);
+                return;
+            }
+            
+            const fileSize = file.size;
+            const mime = file.type || ext;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                const content = evt.target.result;
+                if (content === undefined) {
+                    showError("Tiedosto tyhjä tai lukuvirhe");
+                    return;
+                }
+                currentFileContent = content;
+                currentFileName = fileName;
+                currentFileSize = fileSize;
+                currentMimeType = mime;
+                
+                // Päivitä katselutilan näkymä
+                renderToViewer(content, fileName);
+                
+                // Päivitä editori jos se on olemassa
+                if (codeMirrorEditor && isEditorInitialized) {
+                    const newMode = detectLanguageFromFileName(fileName);
+                    currentLanguageMode = newMode;
+                    codeMirrorEditor.setOption('mode', newMode);
+                    codeMirrorEditor.setValue(content);
+                }
+                
+                updateMeta(fileName, fileSize, mime, currentMode === 'edit');
+                
+                // Varmista että oikea paneeli on näkyvissä
+                if (currentMode === 'edit') {
+                    // Jos ollaan muokkaustilassa, varmista että editori on alustettu ja näkyvissä
+                    initCodeMirror();
+                    codeContainer.classList.add('active-editor');
+                    if (codeMirrorEditor) {
+                        codeMirrorEditor.refresh();
+                    }
+                } else {
+                    codeContainer.classList.remove('active-editor');
+                }
+            };
+            reader.onerror = () => showError("Tiedoston lukeminen epäonnistui", "Yritä uudelleen");
+            reader.readAsText(file, "UTF-8");
+        }
+        
+        // Tyhjennä ja nollaa
+        function resetAll() {
+            currentFileContent = '';
+            currentFileName = '';
+            currentFileSize = 0;
+            currentMimeType = '';
+            metaPanel.style.display = 'none';
+            fileInput.value = '';
+            
+            // Aseta takaisin katselutilaan
+            if (currentMode === 'edit') {
+                currentMode = 'view';
+                codeContainer.classList.remove('active-editor');
+                toggleModeBtn.innerHTML = '✏️ Muokkaustila';
+            }
+            editStatusSpan.innerHTML = '👁️ katselutila';
+            
+            // Tyhjennä viewer placeholderilla
+            while(codeViewerDiv.firstChild) codeViewerDiv.removeChild(codeViewerDiv.firstChild);
+            const freshPlaceholder = document.createElement('div');
+            freshPlaceholder.className = 'placeholder-message';
+            freshPlaceholder.innerHTML = `
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none">
+                    <path d="M7 16L12 21L17 16M7 8L12 3L17 8" stroke="#5f6c84" stroke-width="1.5"/>
+                    <path d="M12 21V12M5 4L19 4" stroke="#5f6c84" stroke-width="1.5"/>
+                    <circle cx="12" cy="12" r="9" stroke="#5f6c84" stroke-width="1.5"/>
+                </svg>
+                <p style="margin-top: 1rem;">📂 Ei ladattua tiedostoa<br>Valitse .html/.js tiedosto</p>
+            `;
+            codeViewerDiv.appendChild(freshPlaceholder);
+            
+            if (codeMirrorEditor && isEditorInitialized) {
+                codeMirrorEditor.setValue('');
+            }
+        }
+        
+        function showPlaceholder() {
+            resetAll();
+        }
+        
+        function showError(message, details = '') {
+            metaPanel.style.display = 'none';
+            while(codeViewerDiv.firstChild) codeViewerDiv.removeChild(codeViewerDiv.firstChild);
+            const errDiv = document.createElement('div');
+            errDiv.className = 'error-message';
+            errDiv.innerHTML = `<strong>⚠️ Virhe:</strong> ${message}<br>${details ? '<span style="font-size:0.8rem;">' + details + '</span>' : ''}`;
+            codeViewerDiv.appendChild(errDiv);
+            if (codeMirrorEditor && isEditorInitialized) {
+                codeMirrorEditor.setValue('');
+            }
+            currentFileContent = '';
+        }
+        
+        // Vaihda tila (view/edit)
+        function toggleMode() {
+            if (!currentFileContent && currentFileName === '') {
+                const tempMsg = document.createElement('div');
+                tempMsg.className = 'error-message';
+                tempMsg.style.background = '#2a2920';
+                tempMsg.style.borderLeftColor = '#ffb347';
+                tempMsg.innerHTML = '⚠️ Lataa ensin tiedosto ennen muokkaustilaan siirtymistä.';
+                codeViewerDiv.prepend(tempMsg);
+                setTimeout(() => { if(tempMsg.parentNode) tempMsg.remove(); }, 2000);
+                return;
+            }
+            
+            if (currentMode === 'view') {
+                // Siirry muokkaustilaan
+                currentMode = 'edit';
+                
+                // ALUSTA EDITORI AINA ENSIMMÄISELLÄ KERRALLA
+                initCodeMirror();
+                
+                // Synkronoi editorin sisältö
+                if (codeMirrorEditor && currentFileContent) {
+                    codeMirrorEditor.setValue(currentFileContent);
+                    updateEditorLanguage();
+                    // Pakota refresh ja skrollauksen päivitys
+                    setTimeout(() => {
+                        codeMirrorEditor.refresh();
+                    }, 10);
+                }
+                
+                // Näytä editori, piilota viewer
+                codeContainer.classList.add('active-editor');
+                toggleModeBtn.innerHTML = '👁️ Katselutila';
+                editStatusSpan.innerHTML = '✏️ muokkaustila aktiivinen';
+                updateMeta(currentFileName, currentFileSize, currentMimeType, true);
+            } else {
+                // Siirry katselutilaan
+                // Synkronoi muokatut muutokset takaisin
+                if (codeMirrorEditor && isEditorInitialized) {
+                    const editedContent = codeMirrorEditor.getValue();
+                    if (editedContent !== currentFileContent) {
+                        currentFileContent = editedContent;
+                        renderToViewer(editedContent, currentFileName);
+                        const newSize = new Blob([editedContent]).size;
+                        currentFileSize = newSize;
+                    }
+                }
+                
+                currentMode = 'view';
+                codeContainer.classList.remove('active-editor');
+                toggleModeBtn.innerHTML = '✏️ Muokkaustila';
+                editStatusSpan.innerHTML = '👁️ katselutila';
+                if(currentFileName) updateMeta(currentFileName, currentFileSize, currentMimeType, false);
+            }
+        }
+        
+        // Tallenna uutena tiedostona
+        function saveAsNewFile() {
+            let contentToSave = '';
+            let originalFileName = currentFileName || 'tiedosto';
+            let extension = '';
+            if (originalFileName.includes('.')) {
+                extension = originalFileName.split('.').pop();
+            } else {
+                extension = 'txt';
+            }
+            
+            if (currentMode === 'edit' && codeMirrorEditor && isEditorInitialized) {
+                contentToSave = codeMirrorEditor.getValue();
+            } else if (currentFileContent) {
+                contentToSave = currentFileContent;
+            } else {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error-message';
+                errorDiv.innerHTML = '❌ Ei ladattua tai muokattavaa sisältöä. Lataa tiedosto ensin.';
+                codeViewerDiv.prepend(errorDiv);
+                setTimeout(() => errorDiv.remove(), 2000);
+                return;
+            }
+            
+            if (!contentToSave.trim() && contentToSave.length === 0) {
+                alert('Tyhjää tiedostoa ei tallenneta.');
+                return;
+            }
+            
+            let baseName = originalFileName.substring(0, originalFileName.lastIndexOf('.')) || originalFileName;
+            const timeStamp = new Date().toISOString().slice(0,19).replace(/:/g, '-');
+            let newFileName = `${baseName}_muokattu_${timeStamp}.${extension}`;
+            if (extension === '') newFileName = `${baseName}_muokattu_${timeStamp}.txt`;
+            
+            const blob = new Blob([contentToSave], {type: currentMimeType || 'text/plain'});
+            const downloadLink = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            downloadLink.href = url;
+            downloadLink.download = newFileName;
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+            URL.revokeObjectURL(url);
+            
+            const notif = document.createElement('div');
+            notif.textContent = `✅ Tiedosto tallennettu nimellä: ${newFileName}`;
+            notif.style.position = 'fixed';
+            notif.style.bottom = '20px';
+            notif.style.right = '20px';
+            notif.style.backgroundColor = '#1f3a3f';
+            notif.style.color = '#c3e8e1';
+            notif.style.padding = '0.6rem 1.2rem';
+            notif.style.borderRadius = '40px';
+            notif.style.fontSize = '0.8rem';
+            notif.style.zIndex = '1000';
+            notif.style.border = '1px solid #2c9e8e';
+            document.body.appendChild(notif);
+            setTimeout(() => notif.remove(), 2500);
+        }
+        
+        // Eventit
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                const file = e.target.files[0];
+                loadAndDisplayFile(file);
+            }
+        });
+        
+        clearBtn.addEventListener('click', () => {
+            resetAll();
+            if (codeMirrorEditor && isEditorInitialized) {
+                codeMirrorEditor.setValue('');
+            }
+            fileInput.value = '';
+        });
+        
+        toggleModeBtn.addEventListener('click', toggleMode);
+        saveBtn.addEventListener('click', saveAsNewFile);
+        
+        // Drag & Drop
+        const container = document.querySelector('.app-container');
+        function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
+            container.addEventListener(ev, preventDefaults, false);
+            document.body.addEventListener(ev, preventDefaults, false);
+        });
+        ['dragenter', 'dragover'].forEach(ev => {
+            container.addEventListener(ev, () => { container.style.boxShadow = '0 0 0 2px #a5b4fc, 0 25px 45px rgba(0,0,0,0.5)'; });
+        });
+        ['dragleave', 'drop'].forEach(ev => {
+            container.addEventListener(ev, () => { container.style.boxShadow = ''; });
+        });
+        container.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files && files.length > 0) {
+                const droppedFile = files[0];
+                const name = droppedFile.name.toLowerCase();
+                if (name.endsWith('.html') || name.endsWith('.htm') || name.endsWith('.js') || name.endsWith('.ts') || name.endsWith('.json') || name.endsWith('.css')) {
+                    loadAndDisplayFile(droppedFile);
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(droppedFile);
+                    fileInput.files = dataTransfer.files;
+                } else {
+                    showError("Vain tiedostot .html/.js/.ts/.json tuetaan", `Sait: ${droppedFile.name}`);
+                }
+            }
+        });
+        
+        // Alustus: katselutila aktiivinen
+        codeContainer.classList.remove('active-editor');
+        toggleModeBtn.innerHTML = '✏️ Muokkaustila';
+        editStatusSpan.innerHTML = '👁️ katselutila';
+        
+        // Näytä placeholder
+        showPlaceholder();
+    })();
+</script>
+</body>
+</html>
