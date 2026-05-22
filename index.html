@@ -14,6 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/vbscript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script>
     <!-- CodeMirror editor -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
@@ -26,6 +27,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/vb/vb.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/vbscript/vbscript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -91,7 +93,7 @@
             align-items: center;
         }
 
-        .file-label, .save-btn, .mode-toggle-btn, .new-btn, .debug-btn, .clear-btn {
+        .file-label, .save-btn, .mode-toggle-btn, .new-btn, .debug-btn, .clear-btn, .diagram-btn {
             background: #1e2432;
             border-radius: 60px;
             padding: 0.55rem 1.3rem;
@@ -107,7 +109,7 @@
             font-family: inherit;
         }
 
-        .file-label:hover, .save-btn:hover, .mode-toggle-btn:hover, .new-btn:hover, .debug-btn:hover, .clear-btn:hover {
+        .file-label:hover, .save-btn:hover, .mode-toggle-btn:hover, .new-btn:hover, .debug-btn:hover, .clear-btn:hover, .diagram-btn:hover {
             background: #2d3748;
             border-color: #5b6e8c;
             color: white;
@@ -151,6 +153,18 @@
             background: #451a03;
             border-color: #ca8a04;
             color: #fef9c3;
+        }
+
+        .diagram-btn {
+            background: #162a2c;
+            border-color: #115e59;
+            color: #99f6e4;
+        }
+
+        .diagram-btn:hover {
+            background: #115e59;
+            border-color: #14b8a6;
+            color: #f0fdfa;
         }
 
         input[type="file"] {
@@ -308,7 +322,7 @@
             word-break: break-word;
         }
 
-        /* Debug Modal */
+        /* Debug & Diagram Modalit */
         .debug-modal {
             display: none;
             position: fixed;
@@ -441,6 +455,99 @@
             border: 1px solid rgba(136, 192, 208, 0.4);
         }
 
+        /* Diagrammin laatikko- ja työtilatyylit */
+        .diagram-node {
+            position: absolute;
+            background: #1a1e26;
+            border: 2px solid #475569;
+            border-radius: 10px;
+            padding: 0.75rem 2.2rem 0.75rem 1.2rem; /* Enemmän tilaa oikealla ikonille */
+            color: #f1f5f9;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            cursor: move;
+            pointer-events: auto;
+            user-select: none;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 170px;
+            max-width: 250px;
+            z-index: 100;
+            transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+        }
+
+        .diagram-node:hover {
+            border-color: #6366f1;
+            box-shadow: 0 12px 24px rgba(99, 102, 241, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1);
+        }
+
+        /* Korostukset suhteiden perusteella */
+        .diagram-node.focus-node {
+            border-color: #f59e0b !important; /* Kultainen valitulle */
+            box-shadow: 0 0 25px rgba(245, 158, 11, 0.5) !important;
+            opacity: 1 !important;
+        }
+
+        .diagram-node.outgoing-highlight {
+            border-color: #10b981 !important; /* Vihreä kutsutuille */
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.4) !important;
+            opacity: 1 !important;
+        }
+
+        .diagram-node.incoming-highlight {
+            border-color: #ec4899 !important; /* Vaaleanpunainen kutsujille */
+            box-shadow: 0 0 20px rgba(236, 72, 153, 0.4) !important;
+            opacity: 1 !important;
+        }
+
+        .diagram-node-type {
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .diagram-node-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Hammasratas-ikoni laatikossa */
+        .node-gear-btn {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: color 0.2s, transform 0.2s;
+            z-index: 110;
+        }
+
+        .node-gear-btn:hover {
+            color: #f1f5f9;
+            transform: rotate(45deg);
+        }
+
+        /* Tyypityskohtaiset värit kaaviolaatikoille */
+        .node-type-html { border-color: #f97316; }
+        .node-type-html .diagram-node-type { color: #f97316; }
+        
+        .node-type-css { border-color: #3b82f6; }
+        .node-type-css .diagram-node-type { color: #3b82f6; }
+        
+        .node-type-function { border-color: #10b981; }
+        .node-type-function .diagram-node-type { color: #10b981; }
+        
+        .node-type-method { border-color: #a855f7; }
+        .node-type-method .diagram-node-type { color: #a855f7; }
+
         footer {
             padding: 0.7rem 2rem;
             font-size: 0.7rem;
@@ -472,22 +579,26 @@
 
         /* Skrollauspalkit */
         .code-scroll-container::-webkit-scrollbar,
-        .CodeMirror-scroll::-webkit-scrollbar {
+        .CodeMirror-scroll::-webkit-scrollbar,
+        #diagramWorkspace::-webkit-scrollbar {
             width: 10px;
             height: 10px;
         }
         .code-scroll-container::-webkit-scrollbar-track,
-        .CodeMirror-scroll::-webkit-scrollbar-track {
+        .CodeMirror-scroll::-webkit-scrollbar-track,
+        #diagramWorkspace::-webkit-scrollbar-track {
             background: #1a1e26;
             border-radius: 4px;
         }
         .code-scroll-container::-webkit-scrollbar-thumb,
-        .CodeMirror-scroll::-webkit-scrollbar-thumb {
+        .CodeMirror-scroll::-webkit-scrollbar-thumb,
+        #diagramWorkspace::-webkit-scrollbar-thumb {
             background: #4b5568;
             border-radius: 8px;
         }
         .code-scroll-container::-webkit-scrollbar-thumb:hover,
-        .CodeMirror-scroll::-webkit-scrollbar-thumb:hover {
+        .CodeMirror-scroll::-webkit-scrollbar-thumb:hover,
+        #diagramWorkspace::-webkit-scrollbar-thumb:hover {
             background: #6b7c9e;
         }
 
@@ -504,17 +615,18 @@
     <div class="upload-area">
         <div class="title-section">
             <h1>✏️ Koodi Katselija + Muokkain Pro</h1>
-            <p>Lataa <strong>.html / .js / .ts / .cpp / .py / .vba</strong> → muokkaa → debuggaa → tallenna uutena</p>
+            <p>Lataa <strong>.html / .js / .ts / .cpp / .py / .vba / .sql</strong> → muokkaa → debuggaa → tallenna uutena</p>
         </div>
         <div class="load-controls">
             <button class="new-btn" id="newBtn">➕ Uusi luonnos</button>
             <label class="file-label">
                 📂 Lataa tiedosto
-                <input type="file" id="fileInput" accept=".html,.htm,.js,.ts,.jsx,.json,.css,.txt,.cpp,.h,.cc,.hpp,.py,.pyw,.vba,.vbs,.bas,.cls,text/html,application/javascript">
+                <input type="file" id="fileInput" accept=".html,.htm,.js,.ts,.jsx,.json,.css,.txt,.cpp,.h,.cc,.hpp,.py,.pyw,.vba,.vbs,.bas,.cls,.sql,text/html,application/javascript,text/x-sql">
             </label>
             <button class="mode-toggle-btn" id="toggleModeBtn">✏️ Muokkaustila</button>
             <button class="save-btn" id="saveBtn">💾 Tallenna</button>
             <button class="debug-btn" id="debugBtn">🔍 Debug</button>
+            <button class="diagram-btn" id="diagramBtn">📊 Rakennekaavio</button>
             <button class="clear-btn" id="clearBtn">🗑 Tyhjennä</button>
             <div class="info-badge">
                 ⚡ Monikielinen editori
@@ -541,7 +653,7 @@
                         <circle cx="12" cy="12" r="9" stroke="#5f6c84" stroke-width="1.5"/>
                     </svg>
                     <p style="margin-top: 1rem;">✨ Odottaa tiedostoa<br>Valitse tiedosto, raahaa se tähän tai luo uusi luonnos</p>
-                    <p style="font-size:0.75rem; margin-top: 0.5rem; color: #64748b;">Tuetut kielet: HTML, JS, TS, CSS, JSON, C++, Python, VBA</p>
+                    <p style="font-size:0.75rem; margin-top: 0.5rem; color: #64748b;">Tuetut kielet: HTML, JS, TS, CSS, JSON, C++, Python, VBA, SQL</p>
                 </div>
             </div>
             <!-- Muokkaustila (CodeMirror) -->
@@ -551,7 +663,7 @@
         </div>
     </div>
     <footer>
-        📝 Muokkaustila: suora muokkaus syntaksikorostuksella | Tallenna koodi uudella tiedostonimellä | Debug tarkistaa puuttuvat merkit ja vastaamattomat kutsut | Tuki: C++, Python, VBA
+        📝 Muokkaustila: suora muokkaus syntaksikorostuksella | Tallenna koodi uudella tiedostonimellä | Debug tarkistaa puuttuvat merkit ja vastaamattomat kutsut | Tuki: C++, Python, VBA, SQL
     </footer>
 </div>
 
@@ -568,6 +680,82 @@
     </div>
 </div>
 
+<!-- Graafisen rakennekaavion Modal -->
+<div id="diagramModal" class="debug-modal">
+    <div class="debug-modal-content" style="max-width: 1400px; width: 95%; height: 90vh;">
+        <div class="debug-modal-header">
+            <h2>📊 Visuaalinen koodirakenne & kytkennät</h2>
+            <span class="debug-modal-close" id="closeDiagramModal">&times;</span>
+        </div>
+        <div class="debug-modal-body" style="padding: 0; position: relative; overflow: hidden; flex: 1; display: flex; flex-direction: column;">
+            <div style="background: #11141a; padding: 0.8rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #232832; font-size: 0.8rem; color: #94a3b8; flex-shrink: 0; flex-wrap: wrap; gap: 10px;">
+                <span>💡 Siirrä laatikoita vetämällä. <strong style="color:#ec4899;">Pinkki kytkentä</strong> = Saapuva kutsu. <strong style="color:#10b981;">Vihreä kytkentä</strong> = Lähtevä kutsu. Zoom: <strong>Ctrl + Rulla</strong>.</span>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="display: flex; align-items: center; gap: 6px; background: #1a1e26; padding: 0.25rem 0.8rem; border-radius: 20px; border: 1px solid #2d3748;">
+                        <span>🔍 Zoom:</span>
+                        <input type="range" id="diagramZoomSlider" min="0.2" max="2" step="0.05" value="1" style="width: 100px; cursor: pointer;">
+                        <span id="diagramZoomValue" style="min-width: 40px; text-align: right;">100%</span>
+                    </div>
+                    <button id="resetDiagramLayout" class="file-label" style="padding: 0.35rem 0.9rem; font-size: 0.75rem; background: #1e293b; border-color: #475569;">🔄 Järjestä uudelleen</button>
+                </div>
+            </div>
+            <!-- Työtila-alue -->
+            <div id="diagramWorkspace" style="flex: 1; position: relative; background: #07090e; overflow: auto;">
+                <!-- Sisältö kääritään skaalattavaan wrapperiin zoom-toimintoa varten -->
+                <div id="diagramContentWrapper" style="position: absolute; top: 0; left: 0; width: 3000px; height: 3000px; transform-origin: 0 0; transform: scale(1);">
+                    <!-- SVG-piirtoalusta nuolia varten -->
+                    <svg id="diagramConnections" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10;">
+                        <defs>
+                            <!-- Vakio-kytkentänuoli -->
+                            <marker id="arrow" viewBox="0 0 10 10" refX="28" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 0 L 10 5 L 0 10 z" fill="#6366f1" />
+                            </marker>
+                            <!-- Lähtevä korostusnuoli (Vihreä) -->
+                            <marker id="arrow-outgoing" viewBox="0 0 10 10" refX="28" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981" />
+                            </marker>
+                            <!-- Saapuva korostusnuoli (Pinkki) -->
+                            <marker id="arrow-incoming" viewBox="0 0 10 10" refX="28" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 0 L 10 5 L 0 10 z" fill="#ec4899" />
+                            </marker>
+                        </defs>
+                    </svg>
+                    <!-- Laatikoiden dynaaminen container -->
+                    <div id="diagramNodesContainer" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none;">
+                        <!-- Solmut generoidaan JS-puolella -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Laatikon yksityiskohtien (koodi + yhteydet) tarkasteluikkuna -->
+<div id="nodeDetailModal" class="debug-modal" style="z-index: 3000;">
+    <div class="debug-modal-content" style="max-width: 900px; width: 90%; height: 80vh;">
+        <div class="debug-modal-header">
+            <h2 id="nodeDetailTitle">⚙️ Lohkon tiedot</h2>
+            <span class="debug-modal-close" id="closeNodeDetailModal">&times;</span>
+        </div>
+        <div class="debug-modal-body" style="display: flex; flex-direction: column; gap: 1rem; height: calc(100% - 60px); overflow-y: auto;">
+            <!-- Koodilohko -->
+            <div style="flex: 1; display: flex; flex-direction: column; min-height: 250px;">
+                <span class="debug-section-title" style="margin-top:0;">📝 Lohkon koodi</span>
+                <div style="background: #080a0f; border: 1px solid #232832; border-radius: 8px; flex: 1; overflow: auto; padding: 1rem;">
+                    <pre style="margin: 0;"><code id="nodeDetailCode" class="hljs" style="white-space: pre; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; line-height: 1.45;"></code></pre>
+                </div>
+            </div>
+            <!-- Yhteysluettelo -->
+            <div style="flex-shrink: 0;">
+                <span class="debug-section-title">🔗 Kytkennät muihin laatikoihin</span>
+                <div id="nodeDetailConnections" style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 180px; overflow-y: auto; padding-right: 5px;">
+                    <!-- Kytkennät ladataan dynaamisesti -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     (function() {
         // DOM-elementit
@@ -577,6 +765,7 @@
         const saveBtn = document.getElementById('saveBtn');
         const newBtn = document.getElementById('newBtn');
         const debugBtn = document.getElementById('debugBtn');
+        const diagramBtn = document.getElementById('diagramBtn');
         const codeViewerDiv = document.getElementById('codeViewer');
         const editorPanelDiv = document.getElementById('editorPanel');
         const codeContainer = document.getElementById('codeContainer');
@@ -590,6 +779,24 @@
         const closeDebugModal = document.getElementById('closeDebugModal');
         const debugModalBody = document.getElementById('debugModalBody');
         
+        // Rakennekaavion elementit
+        const diagramModal = document.getElementById('diagramModal');
+        const closeDiagramModal = document.getElementById('closeDiagramModal');
+        const resetDiagramLayout = document.getElementById('resetDiagramLayout');
+        const diagramConnections = document.getElementById('diagramConnections');
+        const diagramNodesContainer = document.getElementById('diagramNodesContainer');
+        const diagramWorkspace = document.getElementById('diagramWorkspace');
+        const diagramContentWrapper = document.getElementById('diagramContentWrapper');
+        const diagramZoomSlider = document.getElementById('diagramZoomSlider');
+        const diagramZoomValue = document.getElementById('diagramZoomValue');
+        
+        // Lohkon lisätietojen elementit
+        const nodeDetailModal = document.getElementById('nodeDetailModal');
+        const nodeDetailTitle = document.getElementById('nodeDetailTitle');
+        const nodeDetailCode = document.getElementById('nodeDetailCode');
+        const nodeDetailConnections = document.getElementById('nodeDetailConnections');
+        const closeNodeDetailModal = document.getElementById('closeNodeDetailModal');
+
         // Tilamuuttujat
         let currentMode = 'view';
         let currentFileContent = '';
@@ -599,6 +806,11 @@
         let codeMirrorEditor = null;
         let currentLanguageMode = 'htmlmixed';
         let isEditorInitialized = false;
+        
+        // Kaavion globaali tila ja zoom-kerroin
+        let nodesData = [];
+        let connectionsData = [];
+        let zoomScale = 1.0;
         
         // Apufunktio kielen tunnistukseen tiedostopäätteen mukaan
         function detectLanguageFromFileName(fileName) {
@@ -613,6 +825,7 @@
             if (ext === 'cpp' || ext === 'h' || ext === 'cc' || ext === 'hpp' || ext === 'c') return 'text/x-c++src';
             if (ext === 'py' || ext === 'pyw') return 'python';
             if (ext === 'vba' || ext === 'vbs' || ext === 'bas' || ext === 'cls') return 'vbscript';
+            if (ext === 'sql') return 'text/x-sql';
             return 'htmlmixed';
         }
         
@@ -678,6 +891,7 @@
                 else if (ext === 'cpp' || ext === 'h' || ext === 'cc' || ext === 'hpp' || ext === 'c') detectedLang = 'cpp';
                 else if (ext === 'py' || ext === 'pyw') detectedLang = 'python';
                 else if (ext === 'vba' || ext === 'vbs' || ext === 'bas' || ext === 'cls') detectedLang = 'vbscript';
+                else if (ext === 'sql') detectedLang = 'sql';
             }
             
             const preElement = document.createElement('pre');
@@ -717,6 +931,7 @@
             else if (typeLabel.includes('python')) typeLabel = 'PYTHON';
             else if (typeLabel.includes('vb')) typeLabel = 'VBA/VBS';
             else if (typeLabel.includes('cpp') || typeLabel.includes('c++')) typeLabel = 'C++';
+            else if (typeLabel.includes('sql')) typeLabel = 'SQL';
             metaFileTypeSpan.textContent = typeLabel;
             editStatusSpan.innerHTML = isEditMode ? '✏️ muokkaustila aktiivinen' : '👁️ katselutila';
         }
@@ -730,9 +945,9 @@
             
             const fileName = file.name;
             const ext = fileName.split('.').pop().toLowerCase();
-            const allowed = ['html', 'htm', 'js', 'ts', 'jsx', 'json', 'css', 'txt', 'xml', 'cpp', 'h', 'cc', 'hpp', 'py', 'pyw', 'vba', 'vbs', 'bas', 'cls'];
-            if (!allowed.includes(ext) && !file.type.includes('text') && !file.type.includes('html') && !file.type.includes('javascript')) {
-                showError("Tiedostotyyppi ei ole tuettu tekstimuoto", `Pääte .${ext} ei kuulu tuettuihin (.html/.js/.py/.cpp/.vba jne.)`);
+            const allowed = ['html', 'htm', 'js', 'ts', 'jsx', 'json', 'css', 'txt', 'xml', 'cpp', 'h', 'cc', 'hpp', 'py', 'pyw', 'vba', 'vbs', 'bas', 'cls', 'sql'];
+            if (!allowed.includes(ext) && !file.type.includes('text') && !file.type.includes('html') && !file.type.includes('javascript') && !file.type.includes('sql')) {
+                showError("Tiedostotyyppi ei ole tuettu tekstimuoto", `Pääte .${ext} ei kuulu tuettuihin (.html/.js/.py/.cpp/.vba/.sql jne.)`);
                 return;
             }
             
@@ -836,6 +1051,7 @@
                     
                     // Kommenttien ohittaminen kielen mukaan
                     if (char === '/' && line[c+1] === '/') break;
+                    if (char === '-' && line[c+1] === '-' && ext === 'sql') break;
                     if (char === '#' && (ext === 'py' || ext === 'vba' || ext === 'vbs' || ext === 'bas' || ext === 'cls')) break;
                     if (char === "'" && (ext === 'vba' || ext === 'vbs' || ext === 'bas' || ext === 'cls')) break;
                     
@@ -936,7 +1152,9 @@
                 'cdbl', 'csng', 'cstr', 'cdate', 'cbool', 'cvar', 'cverr', 'isnumeric', 'isdate', 'isempty', 'isnull',
                 'isarray', 'isobject', 'iserror', 'array', 'createobject', 'getobject', 'shell', 'dir', 'kill',
                 'erase', 'redim', 'preserve', 'select', 'case', 'else', 'end', 'exit', 'for', 'each', 'next', 'while',
-                'wend', 'do', 'loop', 'until', 'if', 'then', 'elseif', 'with', 'on', 'error', 'goto', 'resume'
+                'wend', 'do', 'loop', 'until', 'if', 'then', 'elseif', 'with', 'on', 'error', 'goto', 'resume',
+                // SQL
+                'count', 'sum', 'avg', 'min', 'max', 'coalesce', 'ifnull', 'nvl', 'concat', 'substr', 'substring', 'cast', 'convert', 'now', 'curdate', 'current_date', 'current_timestamp', 'upper', 'lower', 'trim', 'ltrim', 'rtrim', 'replace', 'length', 'len', 'abs', 'round', 'floor', 'ceil', 'rand', 'sqrt', 'power', 'mod', 'exp', 'log', 'ln'
             ]);
             
             for (let i = 0; i < lines.length; i++) {
@@ -1028,9 +1246,25 @@
                         }
                     }
                 }
+
+                // SQL koodianalyysi
+                if (lang === 'text/x-sql') {
+                    let sqlDefMatch = trimmed.match(/\b(?:CREATE\s+OR\s+REPLACE\s+|CREATE\s+)(?:PROCEDURE|FUNCTION|TABLE|VIEW)\s+([a-zA-Z_]\w*)/i);
+                    if (sqlDefMatch) {
+                        definedFunctions.add(sqlDefMatch[1]);
+                    }
+                    
+                    let sqlCallMatches = [...trimmed.matchAll(/\b([a-zA-Z_]\w*)\s*\(/g)];
+                    sqlCallMatches.forEach(m => {
+                        const callName = m[1];
+                        if (!['select', 'insert', 'update', 'delete', 'create', 'drop', 'alter', 'where', 'having', 'join', 'left', 'right', 'inner', 'outer', 'on', 'and', 'or', 'not', 'in', 'exists', 'like', 'between', 'is', 'null', 'count', 'sum', 'avg', 'min', 'max', 'coalesce', 'ifnull', 'nvl', 'concat', 'substr', 'substring', 'cast', 'convert'].includes(callName.toLowerCase())) {
+                            functionCalls.push({ name: callName, line: lineNum });
+                        }
+                    });
+                }
                 
                 // Yleinen merkkijonon parillisuuden tarkistus
-                const isCommentLine = trimmed.startsWith('//') || trimmed.startsWith('#') || trimmed.startsWith("'") || trimmed.startsWith('/*');
+                const isCommentLine = trimmed.startsWith('//') || trimmed.startsWith('#') || trimmed.startsWith("'") || trimmed.startsWith('/*') || (trimmed.startsWith('--') && lang === 'text/x-sql');
                 if (!isCommentLine) {
                     let doubleQuotesCount = 0;
                     let singleQuotesCount = 0;
@@ -1041,7 +1275,7 @@
                     if (doubleQuotesCount % 2 !== 0 && !trimmed.includes('"""') && !trimmed.includes("'''")) {
                         results.warnings.push(`Rivi ${lineNum}: Epätasapainossa oleva lainausmerkki ("). Tarkista puuttuuko sulkeva lainausmerkki.`);
                     }
-                    if (singleQuotesCount % 2 !== 0 && !trimmed.includes('"""') && !trimmed.includes("'''") && lang !== 'vbscript' && lang !== 'text/x-c++src') {
+                    if (singleQuotesCount % 2 !== 0 && !trimmed.includes('"""') && !trimmed.includes("'''") && lang !== 'vbscript' && lang !== 'text/x-c++src' && lang !== 'text/x-sql') {
                         results.warnings.push(`Rivi ${lineNum}: Epätasapainossa oleva heittomerkki ('). Tarkista puuttuuko sulkeva heittomerkki.`);
                     }
                 }
@@ -1147,7 +1381,542 @@
             
             debugModal.style.display = 'flex';
         }
+
+        /* ----------------------- VISUAALINEN RAKENNEKAAVIO FUNKTIOT ----------------------- */
         
+        // Koodiblokkien poiminta merkkijonon rajoilla (sulkuparit)
+        function getCodeBlock(lines, startIndex, openChar, closeChar) {
+            let block = [];
+            let openCount = 0;
+            let started = false;
+            
+            for (let i = startIndex; i < lines.length; i++) {
+                const line = lines[i];
+                block.push(line);
+                
+                for (let c = 0; c < line.length; c++) {
+                    if (line[c] === openChar) {
+                        openCount++;
+                        started = true;
+                    } else if (line[c] === closeChar) {
+                        openCount--;
+                    }
+                }
+                if (started && openCount <= 0) break;
+            }
+            return block.join('\n');
+        }
+
+        function getPythonBlock(lines, startIndex) {
+            let block = [lines[startIndex]];
+            const baseIndentMatch = lines[startIndex].match(/^\s*/);
+            const firstLineIndent = baseIndentMatch ? baseIndentMatch[0].length : 0;
+            
+            for (let i = startIndex + 1; i < lines.length; i++) {
+                const line = lines[i];
+                if (line.trim().length === 0) {
+                    block.push(line);
+                    continue;
+                }
+                const currentIndentMatch = line.match(/^\s*/);
+                const currentIndent = currentIndentMatch ? currentIndentMatch[0].length : 0;
+                if (currentIndent <= firstLineIndent) break;
+                block.push(line);
+            }
+            return block.join('\n');
+        }
+
+        function getVBABlock(lines, startIndex, blockType) {
+            let block = [];
+            const endKeyword = "end " + blockType.toLowerCase();
+            for (let i = startIndex; i < lines.length; i++) {
+                const line = lines[i];
+                block.push(line);
+                if (line.toLowerCase().includes(endKeyword)) break;
+            }
+            return block.join('\n');
+        }
+
+        // Tunnista lohkot ja kytkennät koodista kaaviota varten
+        function buildDiagramData(code, fileName) {
+            const ext = (fileName || '').split('.').pop().toLowerCase();
+            const nodes = [];
+            const connections = [];
+            
+            let hasHtml = false;
+            let hasCss = false;
+            
+            // HTML / CSS Solmujen haku
+            if (ext === 'html' || ext === 'htm' || code.includes('<html') || code.includes('<body') || code.includes('<!DOCTYPE')) {
+                hasHtml = true;
+                nodes.push({ id: 'node_html', label: 'HTML-rakenne', type: 'html', body: code });
+            }
+            if (ext === 'css' || code.includes('<style') || code.includes('style=')) {
+                hasCss = true;
+                let cssContent = '';
+                if (code.includes('<style')) {
+                    const styleMatches = code.match(/<style[^>]*>([\s\S]*?)<\/style>/gi);
+                    if (styleMatches) cssContent = styleMatches.join('\n');
+                } else {
+                    cssContent = code;
+                }
+                nodes.push({ id: 'node_css', label: 'CSS-tyylit', type: 'css', body: cssContent });
+            }
+            
+            const lines = code.split('\n');
+            const lang = detectLanguageFromFileName(fileName);
+            
+            // Funktioiden ja metodien haku
+            if (lang === 'htmlmixed' || lang === 'javascript' || lang === 'text/typescript') {
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    
+                    // Perinteiset JS funktiot
+                    let funcMatch = line.match(/\bfunction\s+([a-zA-Z_]\w*)\s*\(/);
+                    if (funcMatch) {
+                        const name = funcMatch[1];
+                        const body = getCodeBlock(lines, i, '{', '}');
+                        nodes.push({ id: 'func_' + name, label: name, type: 'function', body: body });
+                    }
+                    
+                    // Nuolifunktiot
+                    let arrowMatch = line.match(/\b(?:const|let|var)\s+([a-zA-Z_]\w*)\s*=\s*(?:\([^)]*\)|_|[a-zA-Z_]\w*)\s*=>/);
+                    if (arrowMatch) {
+                        const name = arrowMatch[1];
+                        const body = getCodeBlock(lines, i, '{', '}');
+                        nodes.push({ id: 'func_' + name, label: name, type: 'method', body: body });
+                    }
+                    
+                    // Luokan metodit
+                    let methodMatch = line.match(/^\s*([a-zA-Z_]\w*)\s*\([^)]*\)\s*\{/);
+                    if (methodMatch) {
+                        const name = methodMatch[1];
+                        if (!['if', 'for', 'while', 'switch', 'catch', 'function'].includes(name)) {
+                            const body = getCodeBlock(lines, i, '{', '}');
+                            nodes.push({ id: 'func_' + name, label: name, type: 'method', body: body });
+                        }
+                    }
+                }
+            } else if (lang === 'python') {
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    let pyMatch = line.match(/^\s*def\s+([a-zA-Z_]\w*)\s*\(/);
+                    if (pyMatch) {
+                        const name = pyMatch[1];
+                        const body = getPythonBlock(lines, i);
+                        const isMethod = line.match(/^\s+/);
+                        nodes.push({ id: 'func_' + name, label: name, type: isMethod ? 'method' : 'function', body: body });
+                    }
+                }
+            } else if (lang === 'text/x-c++src') {
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    let cppMatch = line.match(/\b(?:void|int|double|float|char|bool|auto|std::string)\s+([a-zA-Z_]\w*)\s*\(/);
+                    if (cppMatch) {
+                        const name = cppMatch[1];
+                        if (!['if', 'while', 'for', 'switch', 'catch', 'main'].includes(name)) {
+                            const body = getCodeBlock(lines, i, '{', '}');
+                            nodes.push({ id: 'func_' + name, label: name, type: 'function', body: body });
+                        }
+                    }
+                }
+            } else if (lang === 'vbscript') {
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    let vbaMatch = line.match(/\b(Sub|Function)\s+([a-zA-Z_]\w*)\b/i);
+                    if (vbaMatch) {
+                        const type = vbaMatch[1].toLowerCase() === 'sub' ? 'method' : 'function';
+                        const name = vbaMatch[2];
+                        const body = getVBABlock(lines, i, vbaMatch[1]);
+                        nodes.push({ id: 'func_' + name, label: name, type: type, body: body });
+                    }
+                }
+            } else if (lang === 'text/x-sql') {
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    const trimmed = line.trim();
+                    let sqlMatch = trimmed.match(/\b(?:CREATE\s+OR\s+REPLACE\s+|CREATE\s+)(PROCEDURE|FUNCTION|TABLE|VIEW)\s+([a-zA-Z_]\w*)/i);
+                    if (sqlMatch) {
+                        const type = sqlMatch[1].toLowerCase();
+                        const name = sqlMatch[2];
+                        
+                        let blockLines = [line];
+                        for (let j = i + 1; j < lines.length; j++) {
+                            const nextLine = lines[j];
+                            if (nextLine.match(/\b(?:CREATE\s+OR\s+REPLACE\s+|CREATE\s+)(PROCEDURE|FUNCTION|TABLE|VIEW)\b/i)) {
+                                break;
+                            }
+                            blockLines.push(nextLine);
+                        }
+                        const body = blockLines.join('\n');
+                        const nodeType = (type === 'procedure' || type === 'function') ? 'function' : 'method';
+                        nodes.push({ id: 'sql_' + name, label: name, type: nodeType, body: body });
+                    }
+                }
+            }
+            
+            // Poista kaksoiskappaleet
+            const uniqueNodes = [];
+            const seen = new Set();
+            nodes.forEach(n => {
+                if (!seen.has(n.id)) {
+                    seen.add(n.id);
+                    uniqueNodes.push(n);
+                }
+            });
+            
+            // Selvitä kytkennät
+            uniqueNodes.forEach(nodeA => {
+                uniqueNodes.forEach(nodeB => {
+                    if (nodeA.id === nodeB.id) return;
+                    
+                    // Jos B on funktio/metodi ja sitä kutsutaan A:n rungossa
+                    if (nodeB.type === 'function' || nodeB.type === 'method') {
+                        const callPattern = new RegExp('\\b' + nodeB.label + '\\s*\\(', 'g');
+                        if (callPattern.test(nodeA.body)) {
+                            connections.push({ from: nodeA.id, to: nodeB.id });
+                        }
+                    }
+                    
+                    // HTML -> JS-kutsujen kytkentä (esim onclick="func()")
+                    if (nodeA.type === 'html' && (nodeB.type === 'function' || nodeB.type === 'method')) {
+                        const htmlPattern = new RegExp('on\\w+=\\s*["\']?[^"\']*\\b' + nodeB.label + '\\b', 'i');
+                        const generalPattern = new RegExp('\\b' + nodeB.label + '\\s*\\(');
+                        if (htmlPattern.test(nodeA.body) || generalPattern.test(nodeA.body)) {
+                            connections.push({ from: nodeA.id, to: nodeB.id });
+                        }
+                    }
+                });
+            });
+            
+            return { nodes: uniqueNodes, connections };
+        }
+
+        // Piirrä kaavio ja luo raahattavat elementit
+        function drawDiagram(code, fileName) {
+            const data = buildDiagramData(code, fileName);
+            nodesData = data.nodes;
+            connectionsData = data.connections;
+            
+            diagramNodesContainer.innerHTML = '';
+            
+            if (nodesData.length === 0) {
+                diagramNodesContainer.innerHTML = `
+                    <div style="color: #64748b; font-family: monospace; padding: 4rem; text-align: center; width: 100%;">
+                        ⚠️ Ei havaittuja HTML-, CSS-, funktio- tai metodilohkoja rakennekaavion piirtämiseksi.
+                    </div>
+                `;
+                updateConnections();
+                return;
+            }
+            
+            // Sijoitetaan solmut alkutilanteessa ympyrämuotoon työtilan keskelle
+            const radius = Math.min(500, nodesData.length * 70 + 100);
+            const centerX = 1200;
+            const centerY = 1000;
+            
+            nodesData.forEach((node, idx) => {
+                const angle = (idx / nodesData.length) * 2 * Math.PI;
+                node.x = centerX + radius * Math.cos(angle) - 100;
+                node.y = centerY + radius * Math.sin(angle) - 40;
+                
+                // Luodaan laatikko-elementti
+                const nodeEl = document.createElement('div');
+                nodeEl.className = `diagram-node node-type-${node.type}`;
+                nodeEl.id = `dom_${node.id}`;
+                nodeEl.style.left = `${node.x}px`;
+                nodeEl.style.top = `${node.y}px`;
+                
+                const typeSpan = document.createElement('span');
+                typeSpan.className = 'diagram-node-type';
+                typeSpan.textContent = node.type === 'html' ? 'HTML-rakenne' : (node.type === 'css' ? 'CSS-tyylit' : node.type);
+                
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'diagram-node-name';
+                nameSpan.textContent = node.label;
+                nameSpan.title = node.label;
+                
+                // Hammasratas-ikoni lisätietoja ja kooditarkastelua varten
+                const gearBtn = document.createElement('button');
+                gearBtn.className = 'node-gear-btn';
+                gearBtn.innerHTML = '⚙️';
+                gearBtn.title = 'Avaa osion koodi ja tarkat kytkennät';
+                
+                // Estetään raahaus hammasrattaasta klikatessa
+                gearBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+                gearBtn.addEventListener('touchstart', (e) => e.stopPropagation());
+                gearBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openNodeDetails(node);
+                });
+                
+                nodeEl.appendChild(typeSpan);
+                nodeEl.appendChild(nameSpan);
+                nodeEl.appendChild(gearBtn);
+                diagramNodesContainer.appendChild(nodeEl);
+                node.el = nodeEl;
+                
+                // Korostukset suhteiden ja yhteyksien perusteella hiiren viennillä (hover)
+                nodeEl.addEventListener('mouseenter', () => {
+                    nodeEl.classList.add('focus-node');
+                    
+                    // Hae suorat suhteet
+                    const outgoingIds = connectionsData.filter(c => c.from === node.id).map(c => c.to);
+                    const incomingIds = connectionsData.filter(c => c.to === node.id).map(c => c.from);
+                    
+                    outgoingIds.forEach(id => {
+                        const targetEl = document.getElementById(`dom_${id}`);
+                        if (targetEl) targetEl.classList.add('outgoing-highlight');
+                    });
+                    
+                    incomingIds.forEach(id => {
+                        const sourceEl = document.getElementById(`dom_${id}`);
+                        if (sourceEl) sourceEl.classList.add('incoming-highlight');
+                    });
+                    
+                    // Muiden laatikoiden osittainen haalistus
+                    nodesData.forEach(n => {
+                        if (n.id !== node.id && !outgoingIds.includes(n.id) && !incomingIds.includes(n.id)) {
+                            if (n.el) n.el.style.opacity = '0.3';
+                        }
+                    });
+                    
+                    // Korostetaan SVG-kytkentäviivat
+                    const paths = diagramConnections.querySelectorAll('path[data-from], path[data-to]');
+                    paths.forEach(p => {
+                        const pFrom = p.getAttribute('data-from');
+                        const pTo = p.getAttribute('data-to');
+                        
+                        if (pFrom === node.id) {
+                            // Lähtevä kytkentä -> vihreä
+                            p.setAttribute('stroke', '#10b981');
+                            p.setAttribute('stroke-width', '4');
+                            p.setAttribute('opacity', '1');
+                            p.setAttribute('marker-end', 'url(#arrow-outgoing)');
+                        } else if (pTo === node.id) {
+                            // Saapuva kytkentä -> pinkki/vaaleanpunainen
+                            p.setAttribute('stroke', '#ec4899');
+                            p.setAttribute('stroke-width', '4');
+                            p.setAttribute('opacity', '1');
+                            p.setAttribute('marker-end', 'url(#arrow-incoming)');
+                        } else {
+                            // Haalistetaan muut viivat
+                            p.setAttribute('opacity', '0.1');
+                        }
+                    });
+                });
+                
+                nodeEl.addEventListener('mouseleave', () => {
+                    nodeEl.classList.remove('focus-node');
+                    
+                    // Nollataan kaikkien solmujen tyylit ja opasiteetit
+                    nodesData.forEach(n => {
+                        if (n.el) {
+                            n.el.classList.remove('focus-node', 'outgoing-highlight', 'incoming-highlight');
+                            n.el.style.opacity = '1';
+                        }
+                    });
+                    
+                    // Palautetaan SVG-viivat ennalleen
+                    const paths = diagramConnections.querySelectorAll('path[data-from], path[data-to]');
+                    paths.forEach(p => {
+                        p.setAttribute('stroke', '#6366f1');
+                        p.setAttribute('stroke-width', '2.5');
+                        p.setAttribute('opacity', '0.65');
+                        p.setAttribute('marker-end', 'url(#arrow)');
+                    });
+                });
+                
+                // Raahaustoiminto (Mouse-tuki, ottaa huomioon zoomScalen)
+                let isDragging = false;
+                let startX, startY;
+                
+                nodeEl.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    nodeEl.style.zIndex = '1000';
+                    startX = e.clientX / zoomScale - node.x;
+                    startY = e.clientY / zoomScale - node.y;
+                    document.addEventListener('mousemove', onMouseMove);
+                    document.addEventListener('mouseup', onMouseUp);
+                    e.stopPropagation();
+                    e.preventDefault();
+                });
+                
+                function onMouseMove(e) {
+                    if (!isDragging) return;
+                    node.x = e.clientX / zoomScale - startX;
+                    node.y = e.clientY / zoomScale - startY;
+                    
+                    // Rajatarkistukset työtilan sisällä (3000px x 3000px)
+                    if (node.x < 10) node.x = 10;
+                    if (node.y < 10) node.y = 10;
+                    if (node.x > 2750) node.x = 2750;
+                    if (node.y > 2850) node.y = 2850;
+                    
+                    nodeEl.style.left = `${node.x}px`;
+                    nodeEl.style.top = `${node.y}px`;
+                    updateConnections();
+                }
+                
+                function onMouseUp() {
+                    isDragging = false;
+                    nodeEl.style.zIndex = '100';
+                    document.removeEventListener('mousemove', onMouseMove);
+                    document.removeEventListener('mouseup', onMouseUp);
+                }
+                
+                // Raahaustoiminto (Mobiili/Kosketus-tuki, ottaa huomioon zoomScalen)
+                nodeEl.addEventListener('touchstart', (e) => {
+                    isDragging = true;
+                    nodeEl.style.zIndex = '1000';
+                    const touch = e.touches[0];
+                    startX = touch.clientX / zoomScale - node.x;
+                    startY = touch.clientY / zoomScale - node.y;
+                    document.addEventListener('touchmove', onTouchMove, { passive: false });
+                    document.addEventListener('touchend', onTouchEnd);
+                    e.stopPropagation();
+                });
+                
+                function onTouchMove(e) {
+                    if (!isDragging) return;
+                    const touch = e.touches[0];
+                    node.x = touch.clientX / zoomScale - startX;
+                    node.y = touch.clientY / zoomScale - startY;
+                    
+                    if (node.x < 10) node.x = 10;
+                    if (node.y < 10) node.y = 10;
+                    
+                    nodeEl.style.left = `${node.x}px`;
+                    nodeEl.style.top = `${node.y}px`;
+                    updateConnections();
+                    e.preventDefault();
+                }
+                
+                function onTouchEnd() {
+                    isDragging = false;
+                    nodeEl.style.zIndex = '100';
+                    document.removeEventListener('touchmove', onTouchMove);
+                    document.removeEventListener('touchend', onTouchEnd);
+                }
+            });
+            
+            // Keskitetään työtilan näkymä ensimmäisellä kerralla
+            diagramWorkspace.scrollLeft = centerX - diagramWorkspace.clientWidth / 2;
+            diagramWorkspace.scrollTop = centerY - diagramWorkspace.clientHeight / 2;
+            
+            // Nollataan zoom oletusarvoon piirron yhteydessä
+            applyZoom(1.0);
+            
+            updateConnections();
+        }
+
+        // Piirretään viivat/nuolet SVG:llä ja liitetään niihin data-tunnisteet hover-seurantaa varten
+        function updateConnections() {
+            const oldPaths = diagramConnections.querySelectorAll('path:not(#arrow-path)');
+            oldPaths.forEach(p => p.remove());
+            
+            connectionsData.forEach(conn => {
+                const fromNode = nodesData.find(n => n.id === conn.from);
+                const toNode = nodesData.find(n => n.id === conn.to);
+                
+                if (fromNode && toNode && fromNode.el && toNode.el) {
+                    const w1 = fromNode.el.offsetWidth;
+                    const h1 = fromNode.el.offsetHeight;
+                    const w2 = toNode.el.offsetWidth;
+                    const h2 = toNode.el.offsetHeight;
+                    
+                    const fromX = fromNode.x + w1 / 2;
+                    const fromY = fromNode.y + h1 / 2;
+                    const toX = toNode.x + w2 / 2;
+                    const toY = toNode.y + h2 / 2;
+                    
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    path.setAttribute('d', `M ${fromX} ${fromY} L ${toX} ${toY}`);
+                    path.setAttribute('stroke', '#6366f1');
+                    path.setAttribute('stroke-width', '2.5');
+                    path.setAttribute('fill', 'none');
+                    path.setAttribute('marker-end', 'url(#arrow)');
+                    path.setAttribute('opacity', '0.65');
+                    path.setAttribute('data-from', conn.from);
+                    path.setAttribute('data-to', conn.to);
+                    path.style.transition = 'stroke 0.2s, stroke-width 0.2s, opacity 0.2s';
+                    
+                    diagramConnections.appendChild(path);
+                }
+            });
+        }
+
+        // Zoomin asettaminen ja päivitys wrapper-elementille
+        function applyZoom(scale) {
+            zoomScale = Math.max(0.2, Math.min(2.0, scale));
+            diagramContentWrapper.style.transform = `scale(${zoomScale})`;
+            diagramZoomSlider.value = zoomScale;
+            diagramZoomValue.textContent = `${Math.round(zoomScale * 100)}%`;
+        }
+
+        // Avaa lohkon tarkat koodi- ja yhteystiedot
+        function openNodeDetails(node) {
+            nodeDetailTitle.textContent = `⚙️ Lohkon asetukset ja koodi: ${node.label}`;
+            nodeDetailCode.textContent = node.body || 'Lohkolle ei löytynyt lähdekoodia.';
+            
+            // Nollataan aiempi Highlight.js kieli-luokitus
+            nodeDetailCode.className = '';
+            const ext = (currentFileName || '').split('.').pop().toLowerCase();
+            let langClass = 'language-plaintext';
+            if (ext === 'html' || ext === 'htm') langClass = 'language-xml';
+            else if (ext === 'js' || ext === 'jsx') langClass = 'language-javascript';
+            else if (ext === 'ts' || ext === 'tsx') langClass = 'language-typescript';
+            else if (ext === 'py') langClass = 'language-python';
+            else if (ext === 'cpp' || ext === 'h') langClass = 'language-cpp';
+            else if (ext === 'vba' || ext === 'vbs') langClass = 'language-vbscript';
+            else if (ext === 'sql') langClass = 'language-sql';
+            
+            nodeDetailCode.className = langClass;
+            if (typeof hljs !== 'undefined') {
+                hljs.highlightElement(nodeDetailCode);
+            }
+            
+            // Luodaan luettelo kytkennöistä
+            nodeDetailConnections.innerHTML = '';
+            const incoming = connectionsData.filter(c => c.to === node.id);
+            const outgoing = connectionsData.filter(c => c.from === node.id);
+            
+            if (incoming.length === 0 && outgoing.length === 0) {
+                const item = document.createElement('div');
+                item.className = 'debug-item success';
+                item.textContent = 'Tämä lohko on täysin itsenäinen, eikä sillä ole kytkentöjä muihin osiin.';
+                nodeDetailConnections.appendChild(item);
+            } else {
+                // Saapuvat kytkennät
+                incoming.forEach(inc => {
+                    const src = nodesData.find(n => n.id === inc.from);
+                    if (src) {
+                        const item = document.createElement('div');
+                        item.className = 'debug-item warning';
+                        item.style.borderLeftColor = '#ec4899';
+                        item.innerHTML = `⬅️ <strong style="color: #ec4899;">Saapuva kytkentä:</strong> Lohkoa kutsutaan osasta <strong>${src.label}</strong> (${src.type === 'html' ? 'HTML' : src.type})`;
+                        nodeDetailConnections.appendChild(item);
+                    }
+                });
+                
+                // Lähtevät kytkennät
+                outgoing.forEach(out => {
+                    const dest = nodesData.find(n => n.id === out.to);
+                    if (dest) {
+                        const item = document.createElement('div');
+                        item.className = 'debug-item success';
+                        item.style.borderLeftColor = '#10b981';
+                        item.innerHTML = `➡️ <strong style="color: #10b981;">Lähtevä kytkentä:</strong> Lohko kutsuu osaa <strong>${dest.label}</strong> (${dest.type === 'html' ? 'HTML' : dest.type})`;
+                        nodeDetailConnections.appendChild(item);
+                    }
+                });
+            }
+            
+            nodeDetailModal.style.display = 'flex';
+        }
+
+        /* ---------------------------------------------------------------------------------- */
+
         // Tyhjennä ja nollaa
         function resetAll() {
             currentFileContent = '';
@@ -1331,17 +2100,77 @@
         newBtn.addEventListener('click', createNewDraft);
         debugBtn.addEventListener('click', runDebugger);
         
+        // Rakennekaavio-painikkeen klikkaus
+        diagramBtn.addEventListener('click', () => {
+            let code = '';
+            if (currentMode === 'edit' && codeMirrorEditor && isEditorInitialized) {
+                code = codeMirrorEditor.getValue();
+            } else {
+                code = currentFileContent;
+            }
+            
+            if (!code || code.trim().length === 0) {
+                alert('Ei koodia analysoitavaksi. Lataa tiedosto tai aloita uusi luonnos.');
+                return;
+            }
+            
+            diagramModal.style.display = 'flex';
+            setTimeout(() => {
+                drawDiagram(code, currentFileName || 'luonnos.html');
+            }, 50);
+        });
+
+        // Zoom-säädin ohjaus
+        diagramZoomSlider.addEventListener('input', (e) => {
+            applyZoom(parseFloat(e.target.value));
+        });
+
+        // Zoom Ctrl + Mouse Wheel -tuki työtilassa
+        diagramWorkspace.addEventListener('wheel', (e) => {
+            if (e.ctrlKey) {
+                e.preventDefault(); // Estetään selaimen normaali zoom
+                const step = 0.05;
+                const newScale = e.deltaY < 0 ? zoomScale + step : zoomScale - step;
+                applyZoom(newScale);
+            }
+        }, { passive: false });
+
+        // Modalien sulkemiset ja tyhjennykset
         closeDebugModal.addEventListener('click', () => {
             debugModal.style.display = 'none';
+        });
+        
+        closeDiagramModal.addEventListener('click', () => {
+            diagramModal.style.display = 'none';
+        });
+
+        closeNodeDetailModal.addEventListener('click', () => {
+            nodeDetailModal.style.display = 'none';
+        });
+        
+        resetDiagramLayout.addEventListener('click', () => {
+            let code = '';
+            if (currentMode === 'edit' && codeMirrorEditor && isEditorInitialized) {
+                code = codeMirrorEditor.getValue();
+            } else {
+                code = currentFileContent;
+            }
+            drawDiagram(code, currentFileName || 'luonnos.html');
         });
         
         window.addEventListener('click', (event) => {
             if (event.target === debugModal) {
                 debugModal.style.display = 'none';
             }
+            if (event.target === diagramModal) {
+                diagramModal.style.display = 'none';
+            }
+            if (event.target === nodeDetailModal) {
+                nodeDetailModal.style.display = 'none';
+            }
         });
         
-        // Drag & Drop -toiminnallisuus
+        // Drag & Drop -toiminnallisuus tiedostoille
         const container = document.querySelector('.app-container');
         function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
@@ -1359,7 +2188,7 @@
             if (files && files.length > 0) {
                 const droppedFile = files[0];
                 const name = droppedFile.name.toLowerCase();
-                const allowedExts = ['html', 'htm', 'js', 'ts', 'jsx', 'json', 'css', 'cpp', 'h', 'cc', 'hpp', 'py', 'pyw', 'vba', 'vbs', 'bas', 'cls', 'txt'];
+                const allowedExts = ['html', 'htm', 'js', 'ts', 'jsx', 'json', 'css', 'cpp', 'h', 'cc', 'hpp', 'py', 'pyw', 'vba', 'vbs', 'bas', 'cls', 'txt', 'sql'];
                 const ext = name.split('.').pop();
                 if (allowedExts.includes(ext)) {
                     loadAndDisplayFile(droppedFile);
