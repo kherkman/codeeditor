@@ -19,6 +19,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <!-- CodeMirror Search Cursor Addon -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
@@ -223,6 +225,12 @@
             position: relative;
         }
 
+        /* Kun muokkaustila on aktiivinen, estetään ulomman containerin scrollaus,
+           jotta koodin maalaaminen valitsemalla onnistuu häiriöttömästi */
+        .code-scroll-container.active-editor {
+            overflow: hidden !important;
+        }
+
         .viewer-panel, .editor-panel {
             width: 100%;
             height: 100%;
@@ -262,12 +270,26 @@
             line-height: 1.4 !important;
             background: #0a0c10;
             border: none;
+            user-select: text !important;
+            -webkit-user-select: text !important;
+        }
+
+        /* Estetään mobile viewportin auto-zoom korottamalla piilotetun syötekentän fonttikokoa */
+        .CodeMirror textarea, #codeEditorTextarea {
+            font-size: 16px !important;
+        }
+
+        /* Valitun tekstin korostuksen väri CodeMirrorissa */
+        .cm-s-material-darker .CodeMirror-selected {
+            background: rgba(99, 102, 241, 0.35) !important;
         }
 
         .CodeMirror-scroll {
             overflow: auto !important;
             min-height: 420px;
             max-height: 58vh;
+            user-select: text !important;
+            -webkit-user-select: text !important;
         }
 
         .CodeMirror pre.CodeMirror-line, 
@@ -288,6 +310,7 @@
             display: block;
         }
 
+        /* Säädetään näkyvyyttä uuden aktiivisen luokan mukaisesti */
         .active-editor .editor-panel {
             display: block;
             height: 100%;
@@ -461,7 +484,7 @@
             background: #1a1e26;
             border: 2px solid #475569;
             border-radius: 10px;
-            padding: 0.75rem 2.2rem 0.75rem 1.2rem; /* Enemmän tilaa oikealla ikonille */
+            padding: 0.75rem 2.2rem 0.75rem 1.2rem;
             color: #f1f5f9;
             font-family: 'JetBrains Mono', 'Fira Code', monospace;
             box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
@@ -482,21 +505,20 @@
             box-shadow: 0 12px 24px rgba(99, 102, 241, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1);
         }
 
-        /* Korostukset suhteiden perusteella */
         .diagram-node.focus-node {
-            border-color: #f59e0b !important; /* Kultainen valitulle */
+            border-color: #f59e0b !important;
             box-shadow: 0 0 25px rgba(245, 158, 11, 0.5) !important;
             opacity: 1 !important;
         }
 
         .diagram-node.outgoing-highlight {
-            border-color: #10b981 !important; /* Vihreä kutsutuille */
+            border-color: #10b981 !important;
             box-shadow: 0 0 20px rgba(16, 185, 129, 0.4) !important;
             opacity: 1 !important;
         }
 
         .diagram-node.incoming-highlight {
-            border-color: #ec4899 !important; /* Vaaleanpunainen kutsujille */
+            border-color: #ec4899 !important;
             box-shadow: 0 0 20px rgba(236, 72, 153, 0.4) !important;
             opacity: 1 !important;
         }
@@ -516,7 +538,6 @@
             white-space: nowrap;
         }
 
-        /* Hammasratas-ikoni laatikossa */
         .node-gear-btn {
             position: absolute;
             top: 6px;
@@ -535,7 +556,6 @@
             transform: rotate(45deg);
         }
 
-        /* Tyypityskohtaiset värit kaaviolaatikoille */
         .node-type-html { border-color: #f97316; }
         .node-type-html .diagram-node-type { color: #f97316; }
         
@@ -577,7 +597,6 @@
             }
         }
 
-        /* Skrollauspalkit */
         .code-scroll-container::-webkit-scrollbar,
         .CodeMirror-scroll::-webkit-scrollbar,
         #diagramWorkspace::-webkit-scrollbar {
@@ -606,6 +625,50 @@
             margin-left: 0.5rem;
             font-size: 0.7rem;
             color: #5f9ea0;
+        }
+
+        /* Muokkaustyökalurivin tyylit */
+        .editor-tools {
+            background: #0c0e12;
+            padding: 0.6rem 2rem;
+            display: none; /* Näytetään vain muokkaustilassa */
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            align-items: center;
+            border-bottom: 1px solid #1f232b;
+            flex-shrink: 0;
+        }
+
+        .search-panel {
+            background: #080a0e;
+            padding: 0.6rem 2rem;
+            display: none; /* Näytetään ja piilotetaan Etsi/Korvaa-valinnoilla */
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: center;
+            border-bottom: 1px solid #1c2027;
+            flex-shrink: 0;
+        }
+
+        .search-input {
+            background: #181d26;
+            border: 1px solid #334155;
+            border-radius: 4px;
+            padding: 0.35rem 0.8rem;
+            color: #cbd5e6;
+            font-size: 0.8rem;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .search-input:focus {
+            border-color: #6366f1;
+        }
+
+        @media screen and (max-width: 768px) {
+            .search-input {
+                font-size: 16px !important; /* Estetään auto-zoom etsinnässä mobiililla */
+            }
         }
     </style>
 </head>
@@ -638,7 +701,39 @@
         <span>📁 <span id="metaFileName">-</span></span>
         <span>📏 Koko: <span id="metaFileSize">-</span> tavua</span>
         <span>🏷 Tyyppi: <span id="metaFileType">-</span></span>
+        <span>📊 Rivejä (ei tyhjiä): <span id="metaNonEmptyLines">-</span></span>
         <span id="editStatus" style="color:#90e0a0;">👁️ katselutila</span>
+    </div>
+
+    <!-- Dynaamiset muokkaus-, historia- ja leikepöytätyökalut -->
+    <div id="editorToolbar" class="editor-tools">
+        <!-- Haku ja korvaus -->
+        <button class="file-label" id="findBtn" style="background: #141822; border-color: #2a3547;">🔍 Etsi</button>
+        <button class="file-label" id="replaceBtn" style="background: #141822; border-color: #2a3547;">🔄 Korvaa</button>
+        <!-- Undo / Redo -historia -->
+        <button class="file-label" id="undoBtn" style="background: #141822; border-color: #2a3547;">↩️ Kumoa</button>
+        <button class="file-label" id="redoBtn" style="background: #141822; border-color: #2a3547;">↪️ Tee uudelleen</button>
+        <!-- Valinta ja leikepöytätoiminnot -->
+        <button class="file-label" id="selectAllBtn" style="background: #141822; border-color: #2a3547;">✔️ Valitse kaikki</button>
+        <button class="file-label" id="cutBtn" style="background: #141822; border-color: #2a3547;">✂️ Leikkaa</button>
+        <button class="file-label" id="copyBtn" style="background: #141822; border-color: #2a3547;">📋 Kopioi</button>
+        <button class="file-label" id="pasteBtn" style="background: #141822; border-color: #2a3547;">📥 Liitä</button>
+        <!-- Muotoilutyökalu -->
+        <button class="file-label" id="autoIndentBtn" style="background: #2a1b40; border-color: #5c3b8e; color: #dcbffd;">✨ Automaattinen sisennys</button>
+    </div>
+
+    <div id="searchBar" class="search-panel">
+        <span style="font-size: 0.8rem; color: #94a3b8; font-weight: 500;">Hae:</span>
+        <input type="text" id="findInput" class="search-input" placeholder="Etsi sanaa...">
+        <button class="file-label" id="findNextBtn" style="padding: 0.3rem 0.8rem; font-size: 0.75rem; background: #1b2230;">Seuraava</button>
+        <button class="file-label" id="findPrevBtn" style="padding: 0.3rem 0.8rem; font-size: 0.75rem; background: #1b2230;">Edellinen</button>
+        
+        <span id="replaceLabel" style="font-size: 0.8rem; color: #94a3b8; font-weight: 500; display: none;">Korvaa:</span>
+        <input type="text" id="replaceInput" class="search-input" placeholder="Korvaava sana..." style="display: none;">
+        <button class="file-label" id="replaceOneBtn" style="padding: 0.3rem 0.8rem; font-size: 0.75rem; background: #1c3639; border-color: #235e61; display: none;">Korvaa</button>
+        <button class="file-label" id="replaceAllBtn" style="padding: 0.3rem 0.8rem; font-size: 0.75rem; background: #1c3639; border-color: #235e61; display: none;">Korvaa kaikki</button>
+        
+        <span id="searchStatus" style="font-size: 0.75rem; color: #a5b4fc; font-family: monospace; margin-left: 0.5rem;"></span>
     </div>
 
     <!-- Skrollattava kontaineri -->
@@ -773,6 +868,7 @@
         const metaFileNameSpan = document.getElementById('metaFileName');
         const metaFileSizeSpan = document.getElementById('metaFileSize');
         const metaFileTypeSpan = document.getElementById('metaFileType');
+        const metaNonEmptyLinesSpan = document.getElementById('metaNonEmptyLines');
         const editStatusSpan = document.getElementById('editStatus');
         const scrollContainer = document.getElementById('codeScrollContainer');
         const debugModal = document.getElementById('debugModal');
@@ -797,6 +893,28 @@
         const nodeDetailConnections = document.getElementById('nodeDetailConnections');
         const closeNodeDetailModal = document.getElementById('closeNodeDetailModal');
 
+        // Muokkaustyökalujen ja haun elementit
+        const editorToolbar = document.getElementById('editorToolbar');
+        const searchBar = document.getElementById('searchBar');
+        const findBtn = document.getElementById('findBtn');
+        const replaceBtn = document.getElementById('replaceBtn');
+        const selectAllBtn = document.getElementById('selectAllBtn');
+        const cutBtn = document.getElementById('cutBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const pasteBtn = document.getElementById('pasteBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const redoBtn = document.getElementById('redoBtn');
+        const autoIndentBtn = document.getElementById('autoIndentBtn');
+        
+        const findInput = document.getElementById('findInput');
+        const replaceInput = document.getElementById('replaceInput');
+        const findNextBtn = document.getElementById('findNextBtn');
+        const findPrevBtn = document.getElementById('findPrevBtn');
+        const replaceLabel = document.getElementById('replaceLabel');
+        const replaceOneBtn = document.getElementById('replaceOneBtn');
+        const replaceAllBtn = document.getElementById('replaceAllBtn');
+        const searchStatus = document.getElementById('searchStatus');
+
         // Tilamuuttujat
         let currentMode = 'view';
         let currentFileContent = '';
@@ -807,11 +925,22 @@
         let currentLanguageMode = 'htmlmixed';
         let isEditorInitialized = false;
         
+        // Hakuun liittyvä tila
+        let searchCursor = null;
+        let lastQuery = '';
+
         // Kaavion globaali tila ja zoom-kerroin
         let nodesData = [];
         let connectionsData = [];
         let zoomScale = 1.0;
         
+        // Apufunktio rivien laskemiseen ilman tyhjiä rivejä
+        function countNonEmptyLines(code) {
+            if (!code) return 0;
+            const lines = code.split('\n');
+            return lines.filter(line => line.trim().length > 0).length;
+        }
+
         // Apufunktio kielen tunnistukseen tiedostopäätteen mukaan
         function detectLanguageFromFileName(fileName) {
             if (!fileName) return 'htmlmixed';
@@ -852,6 +981,15 @@
                     cmScroller.style.overflow = 'auto';
                 }
                 
+                // Päivitetään tilastot (koko ja rivit) reaaliajassa käyttäjän kirjoittaessa
+                codeMirrorEditor.on('change', () => {
+                    const content = codeMirrorEditor.getValue();
+                    const newSize = new Blob([content]).size;
+                    currentFileSize = newSize;
+                    metaFileSizeSpan.textContent = newSize;
+                    metaNonEmptyLinesSpan.textContent = countNonEmptyLines(content);
+                });
+
                 isEditorInitialized = true;
             }
             
@@ -933,6 +1071,12 @@
             else if (typeLabel.includes('cpp') || typeLabel.includes('c++')) typeLabel = 'C++';
             else if (typeLabel.includes('sql')) typeLabel = 'SQL';
             metaFileTypeSpan.textContent = typeLabel;
+            
+            const content = (currentMode === 'edit' && codeMirrorEditor && isEditorInitialized) 
+                ? codeMirrorEditor.getValue() 
+                : currentFileContent;
+            metaNonEmptyLinesSpan.textContent = countNonEmptyLines(content);
+
             editStatusSpan.innerHTML = isEditMode ? '✏️ muokkaustila aktiivinen' : '👁️ katselutila';
         }
         
@@ -978,12 +1122,15 @@
                 
                 if (currentMode === 'edit') {
                     initCodeMirror();
-                    codeContainer.classList.add('active-editor');
+                    scrollContainer.classList.add('active-editor');
+                    editorToolbar.style.display = 'flex';
                     if (codeMirrorEditor) {
                         codeMirrorEditor.refresh();
                     }
                 } else {
-                    codeContainer.classList.remove('active-editor');
+                    scrollContainer.classList.remove('active-editor');
+                    editorToolbar.style.display = 'none';
+                    searchBar.style.display = 'none';
                 }
             };
             reader.onerror = () => showError("Tiedoston lukeminen epäonnistui", "Yritä uudelleen");
@@ -1014,7 +1161,8 @@
                 setTimeout(() => { codeMirrorEditor.refresh(); }, 50);
             }
             
-            codeContainer.classList.add('active-editor');
+            scrollContainer.classList.add('active-editor');
+            editorToolbar.style.display = 'flex';
             toggleModeBtn.innerHTML = '👁️ Katselutila';
             
             updateMeta(currentFileName, currentFileSize, currentMimeType, true);
@@ -1037,7 +1185,6 @@
                 for (let c = 0; c < line.length; c++) {
                     const char = line[c];
                     
-                    // Lainausmerkkien huomiotta jättäminen (merkkijonot)
                     if ((char === '"' || char === "'" || char === '`') && (c === 0 || line[c-1] !== '\\')) {
                         if (!inString) {
                             inString = true;
@@ -1049,7 +1196,6 @@
                     
                     if (inString) continue;
                     
-                    // Kommenttien ohittaminen kielen mukaan
                     if (char === '/' && line[c+1] === '/') break;
                     if (char === '-' && line[c+1] === '-' && ext === 'sql') break;
                     if (char === '#' && (ext === 'py' || ext === 'vba' || ext === 'vbs' || ext === 'bas' || ext === 'cls')) break;
@@ -1114,20 +1260,16 @@
             const ext = (currentFileName || '').split('.').pop().toLowerCase();
             const lang = detectLanguageFromFileName(currentFileName);
             
-            // 1. Sulkeiden tarkistus (Kaikki kielet)
             const bracketErrors = checkBrackets(code, ext);
             bracketErrors.forEach(err => {
                 results.errors.push(err.msg);
             });
             
-            // 2. Kielikohtainen staattinen analyysi ja kutsujen haku
             const lines = code.split('\n');
             const definedFunctions = new Set();
             const functionCalls = [];
             
-            // Suosittuja ja tunnettuja avainsanoja/kirjastofunktioita, joita ei tulkita puuttuviksi kutsuksi
             const builtIns = new Set([
-                // JavaScript / TypeScript
                 'console', 'log', 'error', 'warn', 'info', 'alert', 'confirm', 'prompt', 'parseInt', 'parseFloat',
                 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'fetch', 'push', 'pop', 'shift', 
                 'unshift', 'map', 'filter', 'reduce', 'forEach', 'split', 'join', 'replace', 'replaceAll', 'indexOf',
@@ -1135,15 +1277,12 @@
                 'appendChild', 'createElement', 'setAttribute', 'preventDefault', 'stopPropagation', 'Math', 'floor',
                 'ceil', 'round', 'random', 'abs', 'min', 'max', 'sin', 'cos', 'tan', 'sqrt', 'pow', 'Date', 'now',
                 'String', 'Number', 'Boolean', 'Array', 'Object', 'RegExp', 'JSON', 'Promise', 'resolve', 'reject',
-                // Python
                 'print', 'len', 'range', 'str', 'int', 'float', 'list', 'dict', 'set', 'tuple', 'open', 'close',
                 'append', 'extend', 'insert', 'remove', 'pop', 'clear', 'keys', 'values', 'items', 'get', 'update',
                 'sum', 'min', 'max', 'abs', 'round', 'zip', 'enumerate', 'sorted', 'reversed', 'any', 'all', 'map',
                 'filter', 'isinstance', 'type', 'dir', 'help', 'input', 'format', 'strip',
-                // C++
                 'main', 'cout', 'cin', 'endl', 'printf', 'scanf', 'std', 'vector', 'string', 'push_back', 'size',
                 'begin', 'end', 'insert', 'erase', 'clear', 'find', 'sort', 'map', 'set', 'make_pair', 'malloc', 'free',
-                // VBA
                 'msgbox', 'inputbox', 'cell', 'cells', 'range', 'sheets', 'worksheets', 'workbook', 'activesheet',
                 'activeworkbook', 'thisworkbook', 'debug', 'print', 'ubound', 'lbound', 'split', 'join', 'instr',
                 'mid', 'left', 'right', 'len', 'replace', 'trim', 'ltrim', 'rtrim', 'ucase', 'lcase', 'val', 'str',
@@ -1153,7 +1292,6 @@
                 'isarray', 'isobject', 'iserror', 'array', 'createobject', 'getobject', 'shell', 'dir', 'kill',
                 'erase', 'redim', 'preserve', 'select', 'case', 'else', 'end', 'exit', 'for', 'each', 'next', 'while',
                 'wend', 'do', 'loop', 'until', 'if', 'then', 'elseif', 'with', 'on', 'error', 'goto', 'resume',
-                // SQL
                 'count', 'sum', 'avg', 'min', 'max', 'coalesce', 'ifnull', 'nvl', 'concat', 'substr', 'substring', 'cast', 'convert', 'now', 'curdate', 'current_date', 'current_timestamp', 'upper', 'lower', 'trim', 'ltrim', 'rtrim', 'replace', 'length', 'len', 'abs', 'round', 'floor', 'ceil', 'rand', 'sqrt', 'power', 'mod', 'exp', 'log', 'ln'
             ]);
             
@@ -1164,9 +1302,7 @@
                 
                 if (trimmed.length === 0) continue;
                 
-                // JS / TS / C++ koodianalyysi
                 if (lang === 'javascript' || lang === 'text/typescript' || lang === 'text/x-c++src') {
-                    // Funktiomääritysten haku
                     let funcDefMatch = trimmed.match(/\bfunction\s+([a-zA-Z_]\w*)\s*\(/);
                     if (funcDefMatch) {
                         definedFunctions.add(funcDefMatch[1]);
@@ -1183,7 +1319,6 @@
                         }
                     }
                     
-                    // Kutsujen haku
                     let callMatches = [...trimmed.matchAll(/\b([a-zA-Z_]\w*)\s*\(/g)];
                     callMatches.forEach(m => {
                         const callName = m[1];
@@ -1197,7 +1332,6 @@
                     }
                 }
                 
-                // Python koodianalyysi
                 if (lang === 'python') {
                     let pyDefMatch = trimmed.match(/^def\s+([a-zA-Z_]\w*)\s*\(/);
                     if (pyDefMatch) {
@@ -1212,7 +1346,6 @@
                         }
                     });
                     
-                    // Python lohkojen kaksoispistetarkistukset
                     const pyBlockKeywords = ['def ', 'if ', 'elif ', 'else:', 'for ', 'while ', 'try:', 'except ', 'except:', 'class '];
                     pyBlockKeywords.forEach(kw => {
                         if (trimmed.startsWith(kw) && !trimmed.endsWith(':') && !trimmed.includes('#')) {
@@ -1225,7 +1358,6 @@
                     }
                 }
                 
-                // VBA koodianalyysi
                 if (lang === 'vbscript') {
                     let vbaDefMatch = trimmed.match(/\b(?:Sub|Function)\s+([a-zA-Z_]\w*)\b/i);
                     if (vbaDefMatch) {
@@ -1247,7 +1379,6 @@
                     }
                 }
 
-                // SQL koodianalyysi
                 if (lang === 'text/x-sql') {
                     let sqlDefMatch = trimmed.match(/\b(?:CREATE\s+OR\s+REPLACE\s+|CREATE\s+)(?:PROCEDURE|FUNCTION|TABLE|VIEW)\s+([a-zA-Z_]\w*)/i);
                     if (sqlDefMatch) {
@@ -1263,7 +1394,6 @@
                     });
                 }
                 
-                // Yleinen merkkijonon parillisuuden tarkistus
                 const isCommentLine = trimmed.startsWith('//') || trimmed.startsWith('#') || trimmed.startsWith("'") || trimmed.startsWith('/*') || (trimmed.startsWith('--') && lang === 'text/x-sql');
                 if (!isCommentLine) {
                     let doubleQuotesCount = 0;
@@ -1281,12 +1411,10 @@
                 }
             }
             
-            // 3. Vastaamattomien kutsujen validointi (Kutsuja, joille ei ole määrittelyä eikä tunnistettu sisäänrakennetuksi)
             const reportedUnresolved = new Set();
             functionCalls.forEach(call => {
                 const nameLower = typeof call === 'string' ? call.toLowerCase() : call.name.toLowerCase();
                 const callName = typeof call === 'string' ? call : call.name;
-                const lineInfo = typeof call === 'string' ? '' : ` (rivi ${call.line})`;
                 
                 const isBuiltIn = builtIns.has(callName) || builtIns.has(nameLower);
                 const isDefined = definedFunctions.has(callName);
@@ -1325,7 +1453,6 @@
             summaryBox.appendChild(statusCard);
             debugModalBody.appendChild(summaryBox);
             
-            // Virhe-osio
             const errTitle = document.createElement('div');
             errTitle.className = 'debug-section-title';
             errTitle.textContent = '🛑 Syntaksivirheet ja puuttuvat merkit';
@@ -1345,7 +1472,6 @@
                 });
             }
             
-            // Varoitus-osio
             const warnTitle = document.createElement('div');
             warnTitle.className = 'debug-section-title';
             warnTitle.textContent = '⚠️ Huomiot ja vastaamattomat kutsut';
@@ -1365,7 +1491,6 @@
                 });
             }
             
-            // Diagnostiikka-osio
             const infoTitle = document.createElement('div');
             infoTitle.className = 'debug-section-title';
             infoTitle.textContent = '⚙️ Diagnostiikkatiedot';
@@ -1384,7 +1509,6 @@
 
         /* ----------------------- VISUAALINEN RAKENNEKAAVIO FUNKTIOT ----------------------- */
         
-        // Koodiblokkien poiminta merkkijonon rajoilla (sulkuparit)
         function getCodeBlock(lines, startIndex, openChar, closeChar) {
             let block = [];
             let openCount = 0;
@@ -1446,7 +1570,6 @@
             let hasHtml = false;
             let hasCss = false;
             
-            // HTML / CSS Solmujen haku
             if (ext === 'html' || ext === 'htm' || code.includes('<html') || code.includes('<body') || code.includes('<!DOCTYPE')) {
                 hasHtml = true;
                 nodes.push({ id: 'node_html', label: 'HTML-rakenne', type: 'html', body: code });
@@ -1466,12 +1589,10 @@
             const lines = code.split('\n');
             const lang = detectLanguageFromFileName(fileName);
             
-            // Funktioiden ja metodien haku
             if (lang === 'htmlmixed' || lang === 'javascript' || lang === 'text/typescript') {
                 for (let i = 0; i < lines.length; i++) {
                     const line = lines[i];
                     
-                    // Perinteiset JS funktiot
                     let funcMatch = line.match(/\bfunction\s+([a-zA-Z_]\w*)\s*\(/);
                     if (funcMatch) {
                         const name = funcMatch[1];
@@ -1479,7 +1600,6 @@
                         nodes.push({ id: 'func_' + name, label: name, type: 'function', body: body });
                     }
                     
-                    // Nuolifunktiot
                     let arrowMatch = line.match(/\b(?:const|let|var)\s+([a-zA-Z_]\w*)\s*=\s*(?:\([^)]*\)|_|[a-zA-Z_]\w*)\s*=>/);
                     if (arrowMatch) {
                         const name = arrowMatch[1];
@@ -1487,7 +1607,6 @@
                         nodes.push({ id: 'func_' + name, label: name, type: 'method', body: body });
                     }
                     
-                    // Luokan metodit
                     let methodMatch = line.match(/^\s*([a-zA-Z_]\w*)\s*\([^)]*\)\s*\{/);
                     if (methodMatch) {
                         const name = methodMatch[1];
@@ -1555,7 +1674,6 @@
                 }
             }
             
-            // Poista kaksoiskappaleet
             const uniqueNodes = [];
             const seen = new Set();
             nodes.forEach(n => {
@@ -1565,12 +1683,10 @@
                 }
             });
             
-            // Selvitä kytkennät
             uniqueNodes.forEach(nodeA => {
                 uniqueNodes.forEach(nodeB => {
                     if (nodeA.id === nodeB.id) return;
                     
-                    // Jos B on funktio/metodi ja sitä kutsutaan A:n rungossa
                     if (nodeB.type === 'function' || nodeB.type === 'method') {
                         const callPattern = new RegExp('\\b' + nodeB.label + '\\s*\\(', 'g');
                         if (callPattern.test(nodeA.body)) {
@@ -1578,7 +1694,6 @@
                         }
                     }
                     
-                    // HTML -> JS-kutsujen kytkentä (esim onclick="func()")
                     if (nodeA.type === 'html' && (nodeB.type === 'function' || nodeB.type === 'method')) {
                         const htmlPattern = new RegExp('on\\w+=\\s*["\']?[^"\']*\\b' + nodeB.label + '\\b', 'i');
                         const generalPattern = new RegExp('\\b' + nodeB.label + '\\s*\\(');
@@ -1610,7 +1725,6 @@
                 return;
             }
             
-            // Sijoitetaan solmut alkutilanteessa ympyrämuotoon työtilan keskelle
             const radius = Math.min(500, nodesData.length * 70 + 100);
             const centerX = 1200;
             const centerY = 1000;
@@ -1620,7 +1734,6 @@
                 node.x = centerX + radius * Math.cos(angle) - 100;
                 node.y = centerY + radius * Math.sin(angle) - 40;
                 
-                // Luodaan laatikko-elementti
                 const nodeEl = document.createElement('div');
                 nodeEl.className = `diagram-node node-type-${node.type}`;
                 nodeEl.id = `dom_${node.id}`;
@@ -1636,13 +1749,11 @@
                 nameSpan.textContent = node.label;
                 nameSpan.title = node.label;
                 
-                // Hammasratas-ikoni lisätietoja ja kooditarkastelua varten
                 const gearBtn = document.createElement('button');
                 gearBtn.className = 'node-gear-btn';
                 gearBtn.innerHTML = '⚙️';
                 gearBtn.title = 'Avaa osion koodi ja tarkat kytkennät';
                 
-                // Estetään raahaus hammasrattaasta klikatessa
                 gearBtn.addEventListener('mousedown', (e) => e.stopPropagation());
                 gearBtn.addEventListener('touchstart', (e) => e.stopPropagation());
                 gearBtn.addEventListener('click', (e) => {
@@ -1656,11 +1767,9 @@
                 diagramNodesContainer.appendChild(nodeEl);
                 node.el = nodeEl;
                 
-                // Korostukset suhteiden ja yhteyksien perusteella hiiren viennillä (hover)
                 nodeEl.addEventListener('mouseenter', () => {
                     nodeEl.classList.add('focus-node');
                     
-                    // Hae suorat suhteet
                     const outgoingIds = connectionsData.filter(c => c.from === node.id).map(c => c.to);
                     const incomingIds = connectionsData.filter(c => c.to === node.id).map(c => c.from);
                     
@@ -1674,33 +1783,28 @@
                         if (sourceEl) sourceEl.classList.add('incoming-highlight');
                     });
                     
-                    // Muiden laatikoiden osittainen haalistus
                     nodesData.forEach(n => {
                         if (n.id !== node.id && !outgoingIds.includes(n.id) && !incomingIds.includes(n.id)) {
                             if (n.el) n.el.style.opacity = '0.3';
                         }
                     });
                     
-                    // Korostetaan SVG-kytkentäviivat
                     const paths = diagramConnections.querySelectorAll('path[data-from], path[data-to]');
                     paths.forEach(p => {
                         const pFrom = p.getAttribute('data-from');
                         const pTo = p.getAttribute('data-to');
                         
                         if (pFrom === node.id) {
-                            // Lähtevä kytkentä -> vihreä
                             p.setAttribute('stroke', '#10b981');
                             p.setAttribute('stroke-width', '4');
                             p.setAttribute('opacity', '1');
                             p.setAttribute('marker-end', 'url(#arrow-outgoing)');
                         } else if (pTo === node.id) {
-                            // Saapuva kytkentä -> pinkki/vaaleanpunainen
                             p.setAttribute('stroke', '#ec4899');
                             p.setAttribute('stroke-width', '4');
                             p.setAttribute('opacity', '1');
                             p.setAttribute('marker-end', 'url(#arrow-incoming)');
                         } else {
-                            // Haalistetaan muut viivat
                             p.setAttribute('opacity', '0.1');
                         }
                     });
@@ -1709,7 +1813,6 @@
                 nodeEl.addEventListener('mouseleave', () => {
                     nodeEl.classList.remove('focus-node');
                     
-                    // Nollataan kaikkien solmujen tyylit ja opasiteetit
                     nodesData.forEach(n => {
                         if (n.el) {
                             n.el.classList.remove('focus-node', 'outgoing-highlight', 'incoming-highlight');
@@ -1717,7 +1820,6 @@
                         }
                     });
                     
-                    // Palautetaan SVG-viivat ennalleen
                     const paths = diagramConnections.querySelectorAll('path[data-from], path[data-to]');
                     paths.forEach(p => {
                         p.setAttribute('stroke', '#6366f1');
@@ -1727,7 +1829,6 @@
                     });
                 });
                 
-                // Raahaustoiminto (Mouse-tuki, ottaa huomioon zoomScalen)
                 let isDragging = false;
                 let startX, startY;
                 
@@ -1747,7 +1848,6 @@
                     node.x = e.clientX / zoomScale - startX;
                     node.y = e.clientY / zoomScale - startY;
                     
-                    // Rajatarkistukset työtilan sisällä (3000px x 3000px)
                     if (node.x < 10) node.x = 10;
                     if (node.y < 10) node.y = 10;
                     if (node.x > 2750) node.x = 2750;
@@ -1765,7 +1865,6 @@
                     document.removeEventListener('mouseup', onMouseUp);
                 }
                 
-                // Raahaustoiminto (Mobiili/Kosketus-tuki, ottaa huomioon zoomScalen)
                 nodeEl.addEventListener('touchstart', (e) => {
                     isDragging = true;
                     nodeEl.style.zIndex = '1000';
@@ -1800,13 +1899,10 @@
                 }
             });
             
-            // Keskitetään työtilan näkymä ensimmäisellä kerralla
             diagramWorkspace.scrollLeft = centerX - diagramWorkspace.clientWidth / 2;
             diagramWorkspace.scrollTop = centerY - diagramWorkspace.clientHeight / 2;
             
-            // Nollataan zoom oletusarvoon piirron yhteydessä
             applyZoom(1.0);
-            
             updateConnections();
         }
 
@@ -1859,7 +1955,6 @@
             nodeDetailTitle.textContent = `⚙️ Lohkon asetukset ja koodi: ${node.label}`;
             nodeDetailCode.textContent = node.body || 'Lohkolle ei löytynyt lähdekoodia.';
             
-            // Nollataan aiempi Highlight.js kieli-luokitus
             nodeDetailCode.className = '';
             const ext = (currentFileName || '').split('.').pop().toLowerCase();
             let langClass = 'language-plaintext';
@@ -1876,7 +1971,6 @@
                 hljs.highlightElement(nodeDetailCode);
             }
             
-            // Luodaan luettelo kytkennöistä
             nodeDetailConnections.innerHTML = '';
             const incoming = connectionsData.filter(c => c.to === node.id);
             const outgoing = connectionsData.filter(c => c.from === node.id);
@@ -1887,7 +1981,6 @@
                 item.textContent = 'Tämä lohko on täysin itsenäinen, eikä sillä ole kytkentöjä muihin osiin.';
                 nodeDetailConnections.appendChild(item);
             } else {
-                // Saapuvat kytkennät
                 incoming.forEach(inc => {
                     const src = nodesData.find(n => n.id === inc.from);
                     if (src) {
@@ -1899,7 +1992,6 @@
                     }
                 });
                 
-                // Lähtevät kytkennät
                 outgoing.forEach(out => {
                     const dest = nodesData.find(n => n.id === out.to);
                     if (dest) {
@@ -1928,7 +2020,9 @@
             
             if (currentMode === 'edit') {
                 currentMode = 'view';
-                codeContainer.classList.remove('active-editor');
+                scrollContainer.classList.remove('active-editor');
+                editorToolbar.style.display = 'none';
+                searchBar.style.display = 'none';
                 toggleModeBtn.innerHTML = '✏️ Muokkaustila';
             }
             editStatusSpan.innerHTML = '👁️ katselutila';
@@ -1971,7 +2065,6 @@
         // Vaihda tila (view/edit)
         function toggleMode() {
             if (!currentFileContent && currentFileName === '') {
-                // Automaattinen tyhjän luonnoksen aloitus jos koodia ei ole ladattu
                 createNewDraft();
                 return;
             }
@@ -1988,7 +2081,8 @@
                     }, 10);
                 }
                 
-                codeContainer.classList.add('active-editor');
+                scrollContainer.classList.add('active-editor');
+                editorToolbar.style.display = 'flex';
                 toggleModeBtn.innerHTML = '👁️ Katselutila';
                 editStatusSpan.innerHTML = '✏️ muokkaustila aktiivinen';
                 updateMeta(currentFileName, currentFileSize, currentMimeType, true);
@@ -2004,7 +2098,9 @@
                 }
                 
                 currentMode = 'view';
-                codeContainer.classList.remove('active-editor');
+                scrollContainer.classList.remove('active-editor');
+                editorToolbar.style.display = 'none';
+                searchBar.style.display = 'none';
                 toggleModeBtn.innerHTML = '✏️ Muokkaustila';
                 editStatusSpan.innerHTML = '👁️ katselutila';
                 if(currentFileName) updateMeta(currentFileName, currentFileSize, currentMimeType, false);
@@ -2079,6 +2175,241 @@
             }
         }
         
+        // HAKUTOIMINNOT JA VALINNAT (CodeMirror)
+        function runSearch(reverse = false) {
+            if (!codeMirrorEditor) return;
+            const query = findInput.value;
+            if (!query) {
+                searchStatus.textContent = '';
+                return;
+            }
+
+            if (query !== lastQuery || !searchCursor) {
+                lastQuery = query;
+                const curCursor = codeMirrorEditor.getCursor();
+                searchCursor = codeMirrorEditor.getSearchCursor(query, curCursor);
+            }
+
+            if (reverse) {
+                if (searchCursor.findPrevious()) {
+                    codeMirrorEditor.setSelection(searchCursor.from(), searchCursor.to());
+                    codeMirrorEditor.scrollIntoView({from: searchCursor.from(), to: searchCursor.to()}, 150);
+                    searchStatus.textContent = 'Osuma löydetty';
+                } else {
+                    const lastPos = { line: codeMirrorEditor.lineCount() - 1, ch: codeMirrorEditor.getLine(codeMirrorEditor.lineCount() - 1).length };
+                    searchCursor = codeMirrorEditor.getSearchCursor(query, lastPos);
+                    if (searchCursor.findPrevious()) {
+                        codeMirrorEditor.setSelection(searchCursor.from(), searchCursor.to());
+                        codeMirrorEditor.scrollIntoView({from: searchCursor.from(), to: searchCursor.to()}, 150);
+                        searchStatus.textContent = 'Kierto loppuun';
+                    } else {
+                        searchStatus.textContent = 'Ei osumia';
+                    }
+                }
+            } else {
+                if (searchCursor.findNext()) {
+                    codeMirrorEditor.setSelection(searchCursor.from(), searchCursor.to());
+                    codeMirrorEditor.scrollIntoView({from: searchCursor.from(), to: searchCursor.to()}, 150);
+                    searchStatus.textContent = 'Osuma löydetty';
+                } else {
+                    searchCursor = codeMirrorEditor.getSearchCursor(query, { line: 0, ch: 0 });
+                    if (searchCursor.findNext()) {
+                        codeMirrorEditor.setSelection(searchCursor.from(), searchCursor.to());
+                        codeMirrorEditor.scrollIntoView({from: searchCursor.from(), to: searchCursor.to()}, 150);
+                        searchStatus.textContent = 'Kierto alkuun';
+                    } else {
+                        searchStatus.textContent = 'Ei osumia';
+                    }
+                }
+            }
+        }
+
+        // Työkalujen Tapahtumankuuntelijat
+        findBtn.addEventListener('click', () => {
+            if (searchBar.style.display === 'flex' && replaceInput.style.display === 'none') {
+                searchBar.style.display = 'none';
+            } else {
+                searchBar.style.display = 'flex';
+                replaceInput.style.display = 'none';
+                replaceLabel.style.display = 'none';
+                replaceOneBtn.style.display = 'none';
+                replaceAllBtn.style.display = 'none';
+                findInput.focus();
+            }
+        });
+
+        replaceBtn.addEventListener('click', () => {
+            if (searchBar.style.display === 'flex' && replaceInput.style.display === 'inline-block') {
+                searchBar.style.display = 'none';
+            } else {
+                searchBar.style.display = 'flex';
+                replaceInput.style.display = 'inline-block';
+                replaceLabel.style.display = 'inline-block';
+                replaceOneBtn.style.display = 'inline-block';
+                replaceAllBtn.style.display = 'inline-block';
+                findInput.focus();
+            }
+        });
+
+        findNextBtn.addEventListener('click', () => runSearch(false));
+        findPrevBtn.addEventListener('click', () => runSearch(true));
+        findInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                runSearch(e.shiftKey);
+            }
+        });
+
+        replaceOneBtn.addEventListener('click', () => {
+            if (!codeMirrorEditor) return;
+            const query = findInput.value;
+            const replaceValue = replaceInput.value;
+            if (!query) return;
+
+            const selection = codeMirrorEditor.getSelection();
+            if (selection.toLowerCase() === query.toLowerCase()) {
+                codeMirrorEditor.replaceSelection(replaceValue);
+            }
+            runSearch(false);
+        });
+
+        replaceAllBtn.addEventListener('click', () => {
+            if (!codeMirrorEditor) return;
+            const query = findInput.value;
+            const replaceValue = replaceInput.value;
+            if (!query) return;
+
+            let count = 0;
+            const cursor = codeMirrorEditor.getSearchCursor(query, { line: 0, ch: 0 });
+            while (cursor.findNext()) {
+                cursor.replace(replaceValue);
+                count++;
+            }
+            searchStatus.textContent = `Korvattu ${count} kpl.`;
+        });
+
+        selectAllBtn.addEventListener('click', () => {
+            if (currentMode === 'edit' && codeMirrorEditor) {
+                codeMirrorEditor.execCommand('selectAll');
+                codeMirrorEditor.focus();
+            }
+        });
+
+        cutBtn.addEventListener('click', () => {
+            if (currentMode === 'edit' && codeMirrorEditor) {
+                const selectedText = codeMirrorEditor.getSelection();
+                if (selectedText) {
+                    navigator.clipboard.writeText(selectedText).then(() => {
+                        codeMirrorEditor.replaceSelection('');
+                        codeMirrorEditor.focus();
+
+                        const notif = document.createElement('div');
+                        notif.textContent = `✂| Leikattu leikepöydälle!`;
+                        notif.style.position = 'fixed';
+                        notif.style.bottom = '20px';
+                        notif.style.right = '20px';
+                        notif.style.backgroundColor = '#1f3a3f';
+                        notif.style.color = '#c3e8e1';
+                        notif.style.padding = '0.6rem 1.2rem';
+                        notif.style.borderRadius = '40px';
+                        notif.style.fontSize = '0.8rem';
+                        notif.style.zIndex = '4000';
+                        notif.style.border = '1px solid #2c9e8e';
+                        document.body.appendChild(notif);
+                        setTimeout(() => notif.remove(), 2000);
+                    }).catch(err => {
+                        alert('Leikkaaminen epäonnistui: ' + err);
+                    });
+                } else {
+                    alert('Valitse ensin leikattava koodialue.');
+                }
+            }
+        });
+
+        copyBtn.addEventListener('click', () => {
+            let textToCopy = '';
+            if (currentMode === 'edit' && codeMirrorEditor) {
+                textToCopy = codeMirrorEditor.getSelection() || codeMirrorEditor.getValue();
+            } else {
+                textToCopy = currentFileContent;
+            }
+
+            if (!textToCopy) {
+                alert('Ei kopioitavaa koodisisältöä.');
+                return;
+            }
+
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                const notif = document.createElement('div');
+                notif.textContent = `📋 Kopioitu leikepöydälle!`;
+                notif.style.position = 'fixed';
+                notif.style.bottom = '20px';
+                notif.style.right = '20px';
+                notif.style.backgroundColor = '#1f3a3f';
+                notif.style.color = '#c3e8e1';
+                notif.style.padding = '0.6rem 1.2rem';
+                notif.style.borderRadius = '40px';
+                notif.style.fontSize = '0.8rem';
+                notif.style.zIndex = '4000';
+                notif.style.border = '1px solid #2c9e8e';
+                document.body.appendChild(notif);
+                setTimeout(() => notif.remove(), 2000);
+            }).catch(err => {
+                alert('Kopiointi epäonnistui: ' + err);
+            });
+        });
+
+        pasteBtn.addEventListener('click', () => {
+            navigator.clipboard.readText().then(text => {
+                if (currentMode === 'edit' && codeMirrorEditor) {
+                    codeMirrorEditor.replaceSelection(text);
+                    codeMirrorEditor.focus();
+                }
+            }).catch(() => {
+                alert('Liittäminen epäonnistui. Varmista, että olet antanut selaimeesi leikepöydän lukuoikeuden.');
+            });
+        });
+
+        undoBtn.addEventListener('click', () => {
+            if (currentMode === 'edit' && codeMirrorEditor) {
+                codeMirrorEditor.undo();
+                codeMirrorEditor.focus();
+            }
+        });
+
+        redoBtn.addEventListener('click', () => {
+            if (currentMode === 'edit' && codeMirrorEditor) {
+                codeMirrorEditor.redo();
+                codeMirrorEditor.focus();
+            }
+        });
+
+        autoIndentBtn.addEventListener('click', () => {
+            if (currentMode === 'edit' && codeMirrorEditor) {
+                codeMirrorEditor.operation(() => {
+                    const lineCount = codeMirrorEditor.lineCount();
+                    for (let i = 0; i < lineCount; i++) {
+                        codeMirrorEditor.indentLine(i, 'smart');
+                    }
+                });
+
+                const notif = document.createElement('div');
+                notif.textContent = `✨ Automaattinen sisennys suoritettu!`;
+                notif.style.position = 'fixed';
+                notif.style.bottom = '20px';
+                notif.style.right = '20px';
+                notif.style.backgroundColor = '#2c1e3d';
+                notif.style.color = '#e7cfff';
+                notif.style.padding = '0.6rem 1.2rem';
+                notif.style.borderRadius = '40px';
+                notif.style.fontSize = '0.8rem';
+                notif.style.zIndex = '4000';
+                notif.style.border = '1px solid #7d44c8';
+                document.body.appendChild(notif);
+                setTimeout(() => notif.remove(), 2500);
+            }
+        });
+
         // Eventit
         fileInput.addEventListener('change', (e) => {
             if (e.target.files && e.target.files.length > 0) {
@@ -2100,7 +2431,6 @@
         newBtn.addEventListener('click', createNewDraft);
         debugBtn.addEventListener('click', runDebugger);
         
-        // Rakennekaavio-painikkeen klikkaus
         diagramBtn.addEventListener('click', () => {
             let code = '';
             if (currentMode === 'edit' && codeMirrorEditor && isEditorInitialized) {
@@ -2120,22 +2450,19 @@
             }, 50);
         });
 
-        // Zoom-säädin ohjaus
         diagramZoomSlider.addEventListener('input', (e) => {
             applyZoom(parseFloat(e.target.value));
         });
 
-        // Zoom Ctrl + Mouse Wheel -tuki työtilassa
         diagramWorkspace.addEventListener('wheel', (e) => {
             if (e.ctrlKey) {
-                e.preventDefault(); // Estetään selaimen normaali zoom
+                e.preventDefault();
                 const step = 0.05;
                 const newScale = e.deltaY < 0 ? zoomScale + step : zoomScale - step;
                 applyZoom(newScale);
             }
         }, { passive: false });
 
-        // Modalien sulkemiset ja tyhjennykset
         closeDebugModal.addEventListener('click', () => {
             debugModal.style.display = 'none';
         });
@@ -2202,7 +2529,9 @@
         });
         
         // Alustus: katselutila aktiivinen
-        codeContainer.classList.remove('active-editor');
+        scrollContainer.classList.remove('active-editor');
+        editorToolbar.style.display = 'none';
+        searchBar.style.display = 'none';
         toggleModeBtn.innerHTML = '✏️ Muokkaustila';
         editStatusSpan.innerHTML = '👁️ katselutila';
         
