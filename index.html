@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fi">
 <head>
@@ -95,7 +96,7 @@
             align-items: center;
         }
 
-        .file-label, .save-btn, .mode-toggle-btn, .new-btn, .debug-btn, .clear-btn, .diagram-btn {
+        .file-label, .save-btn, .mode-toggle-btn, .new-btn, .debug-btn, .clear-btn, .diagram-btn, .cleanup-btn, .preview-btn {
             background: #1e2432;
             border-radius: 60px;
             padding: 0.55rem 1.3rem;
@@ -111,7 +112,7 @@
             font-family: inherit;
         }
 
-        .file-label:hover, .save-btn:hover, .mode-toggle-btn:hover, .new-btn:hover, .debug-btn:hover, .clear-btn:hover, .diagram-btn:hover {
+        .file-label:hover, .save-btn:hover, .mode-toggle-btn:hover, .new-btn:hover, .debug-btn:hover, .clear-btn:hover, .diagram-btn:hover, .cleanup-btn:hover, .preview-btn:hover {
             background: #2d3748;
             border-color: #5b6e8c;
             color: white;
@@ -167,6 +168,30 @@
             background: #115e59;
             border-color: #14b8a6;
             color: #f0fdfa;
+        }
+
+        .cleanup-btn {
+            background: #33202a;
+            border-color: #831843;
+            color: #fbcfe8;
+        }
+
+        .cleanup-btn:hover {
+            background: #500724;
+            border-color: #db2777;
+            color: #fdf2f8;
+        }
+
+        .preview-btn {
+            background: #172554;
+            border-color: #1d4ed8;
+            color: #bfdbfe;
+        }
+
+        .preview-btn:hover {
+            background: #1e3a8a;
+            border-color: #3b82f6;
+            color: #eff6ff;
         }
 
         input[type="file"] {
@@ -688,6 +713,8 @@
             </label>
             <button class="mode-toggle-btn" id="toggleModeBtn">✏️ Muokkaustila</button>
             <button class="save-btn" id="saveBtn">💾 Tallenna</button>
+            <button class="cleanup-btn" id="htmlCleanupBtn">🧹 HTML Clean Up</button>
+            <button class="preview-btn" id="previewBtn">🌐 Esikatselu</button>
             <button class="debug-btn" id="debugBtn">🔍 Debug</button>
             <button class="diagram-btn" id="diagramBtn">📊 Rakennekaavio</button>
             <button class="clear-btn" id="clearBtn">🗑 Tyhjennä</button>
@@ -775,6 +802,22 @@
     </div>
 </div>
 
+<!-- HTML-sovelluksen esikatselun Modal -->
+<div id="previewModal" class="debug-modal">
+    <div class="debug-modal-content" style="max-width: 1400px; width: 95%; height: 90vh; max-height: 90vh;">
+        <div class="debug-modal-header">
+            <h2>🌐 HTML-sovelluksen esikatselu</h2>
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <button id="openPreviewNewTabBtn" class="file-label" style="padding: 0.35rem 0.9rem; font-size: 0.78rem; background: #1e3a8a; border-color: #3b82f6; color: #eff6ff;">↗️ Avaa uudessa välilehdessä</button>
+                <span class="debug-modal-close" id="closePreviewModal">&times;</span>
+            </div>
+        </div>
+        <div class="debug-modal-body" style="padding: 0; flex: 1; display: flex; flex-direction: column; overflow: hidden; border-bottom-left-radius: 1.5rem; border-bottom-right-radius: 1.5rem;">
+            <iframe id="previewFrame" title="HTML-sovelluksen esikatselu" style="width: 100%; height: 100%; border: none; background: #ffffff; flex: 1;"></iframe>
+        </div>
+    </div>
+</div>
+
 <!-- Graafisen rakennekaavion Modal -->
 <div id="diagramModal" class="debug-modal">
     <div class="debug-modal-content" style="max-width: 1400px; width: 95%; height: 90vh;">
@@ -858,6 +901,8 @@
         const clearBtn = document.getElementById('clearBtn');
         const toggleModeBtn = document.getElementById('toggleModeBtn');
         const saveBtn = document.getElementById('saveBtn');
+        const htmlCleanupBtn = document.getElementById('htmlCleanupBtn');
+        const previewBtn = document.getElementById('previewBtn');
         const newBtn = document.getElementById('newBtn');
         const debugBtn = document.getElementById('debugBtn');
         const diagramBtn = document.getElementById('diagramBtn');
@@ -875,6 +920,12 @@
         const closeDebugModal = document.getElementById('closeDebugModal');
         const debugModalBody = document.getElementById('debugModalBody');
         
+        // Esikatselun elementit
+        const previewModal = document.getElementById('previewModal');
+        const closePreviewModal = document.getElementById('closePreviewModal');
+        const previewFrame = document.getElementById('previewFrame');
+        const openPreviewNewTabBtn = document.getElementById('openPreviewNewTabBtn');
+
         // Rakennekaavion elementit
         const diagramModal = document.getElementById('diagramModal');
         const closeDiagramModal = document.getElementById('closeDiagramModal');
@@ -933,6 +984,32 @@
         let nodesData = [];
         let connectionsData = [];
         let zoomScale = 1.0;
+
+        // Apufunktio ajantasaisen koodin lukemiseen
+        function getCurrentCode() {
+            if (currentMode === 'edit' && codeMirrorEditor && isEditorInitialized) {
+                return codeMirrorEditor.getValue();
+            }
+            return currentFileContent;
+        }
+
+        // Apufunktio notifikaatioiden näyttämiseen
+        function showToast(message, bgColor = '#1f3a3f', textColor = '#c3e8e1', borderColor = '#2c9e8e') {
+            const notif = document.createElement('div');
+            notif.textContent = message;
+            notif.style.position = 'fixed';
+            notif.style.bottom = '20px';
+            notif.style.right = '20px';
+            notif.style.backgroundColor = bgColor;
+            notif.style.color = textColor;
+            notif.style.padding = '0.6rem 1.2rem';
+            notif.style.borderRadius = '40px';
+            notif.style.fontSize = '0.8rem';
+            notif.style.zIndex = '4000';
+            notif.style.border = `1px solid ${borderColor}`;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.remove(), 2500);
+        }
         
         // Apufunktio rivien laskemiseen ilman tyhjiä rivejä
         function countNonEmptyLines(code) {
@@ -1168,6 +1245,74 @@
             updateMeta(currentFileName, currentFileSize, currentMimeType, true);
         }
 
+        // HTML Clean Up -toiminto: poistaa kaiken <!DOCTYPE html> ja </html> ulkopuolelta
+        function runHtmlCleanup() {
+            const code = getCurrentCode();
+            if (!code || code.trim().length === 0) {
+                alert('Ei koodia siistittäväksi. Lataa ensin tiedosto tai kirjoita HTML-koodia.');
+                return;
+            }
+
+            const doctypeRegex = /<!DOCTYPE\s+html[^>]*>/i;
+            const doctypeMatch = doctypeRegex.exec(code);
+
+            if (!doctypeMatch) {
+                alert('Koodista ei löytynyt <!DOCTYPE html>-tunnistetta. Siistimistä ei suoritettu.');
+                return;
+            }
+
+            const startIndex = doctypeMatch.index;
+            const endTagRegex = /<\/html\s*>/gi;
+            let lastEndMatch = null;
+            let match;
+            while ((match = endTagRegex.exec(code)) !== null) {
+                if (match.index >= startIndex) {
+                    lastEndMatch = match;
+                }
+            }
+
+            if (!lastEndMatch) {
+                alert('Koodista ei löytynyt sulkevaa </html>-tunnistetta <!DOCTYPE html>-tunnisteen jälkeen. Siistimistä ei suoritettu.');
+                return;
+            }
+
+            const endIndex = lastEndMatch.index + lastEndMatch[0].length;
+            const cleanedCode = code.slice(startIndex, endIndex);
+            const removedChars = code.length - cleanedCode.length;
+
+            if (removedChars === 0) {
+                showToast('✨ HTML oli jo puhdas – ylimääräistä sisältöä ei löytynyt.', '#33202a', '#fbcfe8', '#db2777');
+                return;
+            }
+
+            currentFileContent = cleanedCode;
+            currentFileSize = new Blob([cleanedCode]).size;
+
+            if (codeMirrorEditor && isEditorInitialized) {
+                codeMirrorEditor.setValue(cleanedCode);
+            }
+            renderToViewer(cleanedCode, currentFileName || 'luonnos.html');
+            updateMeta(currentFileName || 'luonnos.html', currentFileSize, currentMimeType || 'text/html', currentMode === 'edit');
+
+            showToast(`🧹 HTML Clean Up valmis! Poistettu ${removedChars} merkkiä.`, '#33202a', '#fbcfe8', '#db2777');
+        }
+
+        // HTML-sovelluksen esikatselu
+        function openHtmlPreview() {
+            const code = getCurrentCode();
+            if (!code || code.trim().length === 0) {
+                alert('Ei esikatseltavaa koodia. Lataa ensin HTML-tiedosto tai aloita uusi luonnos.');
+                return;
+            }
+            previewFrame.srcdoc = code;
+            previewModal.style.display = 'flex';
+        }
+
+        function closeHtmlPreview() {
+            previewModal.style.display = 'none';
+            previewFrame.srcdoc = '';
+        }
+
         // Sulkeiden ja rakenteen dynaaminen tarkistus debuggeria varten
         function checkBrackets(code, ext) {
             const stack = [];
@@ -1239,12 +1384,7 @@
 
         // Koodianalyysi / Debugger
         function runDebugger() {
-            let code = '';
-            if (currentMode === 'edit' && codeMirrorEditor && isEditorInitialized) {
-                code = codeMirrorEditor.getValue();
-            } else {
-                code = currentFileContent;
-            }
+            let code = getCurrentCode();
             
             if (!code || code.trim().length === 0) {
                 alert('Ei koodia analysoitavaksi. Lataa ensin tiedosto tai luo uusi koodipohja.');
@@ -1501,7 +1641,7 @@
             const fileLang = detectLanguageFromFileName(currentFileName);
             infoItem.innerHTML = `Tiedosto: <strong>${currentFileName || 'luonnos.html'}</strong><br>` +
                                 `Kooditila: <strong>${fileLang}</strong><br>` +
-                                `Rivejä yhteensä: <strong>${(currentFileContent || '').split('\n').length}</strong> kpl`;
+                                `Rivejä yhteensä: <strong>${(getCurrentCode() || '').split('\n').length}</strong> kpl`;
             debugModalBody.appendChild(infoItem);
             
             debugModal.style.display = 'flex';
@@ -2149,20 +2289,7 @@
             document.body.removeChild(downloadLink);
             URL.revokeObjectURL(url);
             
-            const notif = document.createElement('div');
-            notif.textContent = `✅ Tiedosto tallennettu: ${finalFileName}`;
-            notif.style.position = 'fixed';
-            notif.style.bottom = '20px';
-            notif.style.right = '20px';
-            notif.style.backgroundColor = '#1f3a3f';
-            notif.style.color = '#c3e8e1';
-            notif.style.padding = '0.6rem 1.2rem';
-            notif.style.borderRadius = '40px';
-            notif.style.fontSize = '0.8rem';
-            notif.style.zIndex = '1000';
-            notif.style.border = '1px solid #2c9e8e';
-            document.body.appendChild(notif);
-            setTimeout(() => notif.remove(), 2500);
+            showToast(`✅ Tiedosto tallennettu: ${finalFileName}`);
             
             currentFileName = finalFileName;
             const sizeInBytes = new Blob([contentToSave]).size;
@@ -2302,21 +2429,7 @@
                     navigator.clipboard.writeText(selectedText).then(() => {
                         codeMirrorEditor.replaceSelection('');
                         codeMirrorEditor.focus();
-
-                        const notif = document.createElement('div');
-                        notif.textContent = `✂| Leikattu leikepöydälle!`;
-                        notif.style.position = 'fixed';
-                        notif.style.bottom = '20px';
-                        notif.style.right = '20px';
-                        notif.style.backgroundColor = '#1f3a3f';
-                        notif.style.color = '#c3e8e1';
-                        notif.style.padding = '0.6rem 1.2rem';
-                        notif.style.borderRadius = '40px';
-                        notif.style.fontSize = '0.8rem';
-                        notif.style.zIndex = '4000';
-                        notif.style.border = '1px solid #2c9e8e';
-                        document.body.appendChild(notif);
-                        setTimeout(() => notif.remove(), 2000);
+                        showToast(`✂| Leikattu leikepöydälle!`);
                     }).catch(err => {
                         alert('Leikkaaminen epäonnistui: ' + err);
                     });
@@ -2340,20 +2453,7 @@
             }
 
             navigator.clipboard.writeText(textToCopy).then(() => {
-                const notif = document.createElement('div');
-                notif.textContent = `📋 Kopioitu leikepöydälle!`;
-                notif.style.position = 'fixed';
-                notif.style.bottom = '20px';
-                notif.style.right = '20px';
-                notif.style.backgroundColor = '#1f3a3f';
-                notif.style.color = '#c3e8e1';
-                notif.style.padding = '0.6rem 1.2rem';
-                notif.style.borderRadius = '40px';
-                notif.style.fontSize = '0.8rem';
-                notif.style.zIndex = '4000';
-                notif.style.border = '1px solid #2c9e8e';
-                document.body.appendChild(notif);
-                setTimeout(() => notif.remove(), 2000);
+                showToast(`📋 Kopioitu leikepöydälle!`);
             }).catch(err => {
                 alert('Kopiointi epäonnistui: ' + err);
             });
@@ -2393,20 +2493,7 @@
                     }
                 });
 
-                const notif = document.createElement('div');
-                notif.textContent = `✨ Automaattinen sisennys suoritettu!`;
-                notif.style.position = 'fixed';
-                notif.style.bottom = '20px';
-                notif.style.right = '20px';
-                notif.style.backgroundColor = '#2c1e3d';
-                notif.style.color = '#e7cfff';
-                notif.style.padding = '0.6rem 1.2rem';
-                notif.style.borderRadius = '40px';
-                notif.style.fontSize = '0.8rem';
-                notif.style.zIndex = '4000';
-                notif.style.border = '1px solid #7d44c8';
-                document.body.appendChild(notif);
-                setTimeout(() => notif.remove(), 2500);
+                showToast(`✨ Automaattinen sisennys suoritettu!`, '#2c1e3d', '#e7cfff', '#7d44c8');
             }
         });
 
@@ -2428,16 +2515,24 @@
         
         toggleModeBtn.addEventListener('click', toggleMode);
         saveBtn.addEventListener('click', saveAsNewFile);
+        htmlCleanupBtn.addEventListener('click', runHtmlCleanup);
+        previewBtn.addEventListener('click', openHtmlPreview);
         newBtn.addEventListener('click', createNewDraft);
         debugBtn.addEventListener('click', runDebugger);
+
+        closePreviewModal.addEventListener('click', closeHtmlPreview);
+
+        openPreviewNewTabBtn.addEventListener('click', () => {
+            const code = getCurrentCode();
+            if (!code || code.trim().length === 0) return;
+            const blob = new Blob([code], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            window.open(url, '_blank');
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        });
         
         diagramBtn.addEventListener('click', () => {
-            let code = '';
-            if (currentMode === 'edit' && codeMirrorEditor && isEditorInitialized) {
-                code = codeMirrorEditor.getValue();
-            } else {
-                code = currentFileContent;
-            }
+            let code = getCurrentCode();
             
             if (!code || code.trim().length === 0) {
                 alert('Ei koodia analysoitavaksi. Lataa tiedosto tai aloita uusi luonnos.');
@@ -2476,18 +2571,16 @@
         });
         
         resetDiagramLayout.addEventListener('click', () => {
-            let code = '';
-            if (currentMode === 'edit' && codeMirrorEditor && isEditorInitialized) {
-                code = codeMirrorEditor.getValue();
-            } else {
-                code = currentFileContent;
-            }
+            let code = getCurrentCode();
             drawDiagram(code, currentFileName || 'luonnos.html');
         });
         
         window.addEventListener('click', (event) => {
             if (event.target === debugModal) {
                 debugModal.style.display = 'none';
+            }
+            if (event.target === previewModal) {
+                closeHtmlPreview();
             }
             if (event.target === diagramModal) {
                 diagramModal.style.display = 'none';
